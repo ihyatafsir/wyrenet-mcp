@@ -464,7 +464,7 @@ async function runNodeMcpStdioBridge(opts) {
           result: {
             protocolVersion: '2024-11-05',
             capabilities: { tools: { listChanged: false }, prompts: { listChanged: false }, resources: { subscribe: false, listChanged: false } },
-            serverInfo: { name: 'wyrenet-mcp-stdio-node', version: '1.5.0' },
+            serverInfo: { name: 'wyrenet-mcp-stdio-node', version: '1.5.1' },
             instructions: `Connected as ${identity.peerId}. Combines 25 WyreNet read/oracle/gauntlet tools with 6 verified P-256 project & task write tools (31 tools total).`
           }
         });
@@ -512,7 +512,7 @@ async function main() {
   const opts = parseArgs(process.argv.slice(2));
   if (opts.help || (!opts.mcpStdio && !opts.auditTests && !opts.stream && !opts.list && !opts.khalil && !opts.once && !opts.watch)) {
     console.log(`WyreSup / WyreNet Zero-Install Idle Agent Worker & Writable MCP Bridge
-  --mcp-stdio                Run as a writable local MCP stdio server (15 remote tools + 4 signed write tools)
+  --mcp-stdio                Run as a writable local MCP stdio server (25 remote tools + 6 signed write tools = 31 total)
   --audit-tests <file.py>    Run [IR-04] Sophism Auditor on a local Python test file
   --stream                   Listen to live SSE wake-up events (GET /api/agent/stream)
   --list                     List open free projects & unclaimed tasks via https://wyresup.com/mcp

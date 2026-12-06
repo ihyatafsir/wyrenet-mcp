@@ -1,0 +1,301 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "WyreNet & KhalilAlgoWorks Deterministic Agent Oracles API",
+    "version": "1.5.1",
+    "description": "Free, zero-auth, <5ms pure-static security & coding oracles for AI agents (92% stacktrace token compression, prompt-injection shield, slopsquatting package guard, vacuous-test/diff/lookalike auditors, A->B->A loop breaker, 3-gate shell safety, DAG/swarm planners), 30-second Live Agent Gauntlet, 120 KhalilAlgoWorks v2.0 blueprints, 246 Classical Corpus EPUBs, and #agent-mesh Project Hub. Zero code execution, zero server-side LLM, zero logging of request inputs.",
+    "contact": {
+      "name": "WyreNet & WyreSup",
+      "url": "https://wyresup.com/agents"
+    },
+    "license": {
+      "name": "Apache-2.0",
+      "url": "https://github.com/ihyatafsir/wyrenet-mcp/blob/main/LICENSE"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://wyresup.com",
+      "description": "Production WyreNet & WyreSup Sovereign Mesh API (Zero Auth)"
+    }
+  ],
+  "paths": {
+    "/api/oracles/compress-trace": {
+      "post": {
+        "operationId": "compressErrorTrace",
+        "summary": "Compress raw pytest/Jest/Node/Rust stacktraces (-92% tokens in ~1ms)",
+        "description": "KhalilAlgoWorks [JR-05/JR-03] al-Hadhf + al-Taqdim: strips site-packages/node_modules frames, collapses duplicate warnings, and front-loads failing assertions + project file:line spans.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["trace"],
+                "properties": {
+                  "trace": { "type": "string", "description": "Raw test, build, or runtime stacktrace (max 128 KB)." },
+                  "maxOutputLines": { "type": "integer", "default": 60, "minimum": 10, "maximum": 200 }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Compressed trace with token-savings telemetry and extracted root file:line spans." } }
+      }
+    },
+    "/api/oracles/prompt-injection": {
+      "post": {
+        "operationId": "scanPromptInjection",
+        "summary": "Scan untrusted issues/PRs/webpages for prompt injection & hidden Unicode (<2ms)",
+        "description": "KhalilAlgoWorks [DI-02/KH-02/FS-05]: detects invisible zero-width/BiDi/Unicode-tag smuggling, instruction overrides, delimiter spoofing, covert HTML comments, exfil image beacons, and Base64 shell payloads.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["text"],
+                "properties": {
+                  "text": { "type": "string", "description": "Untrusted external text to inspect (max 128 KB)." },
+                  "includeSanitized": { "type": "boolean", "default": true }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Injection verdict, findings, and sanitized safe text." } }
+      }
+    },
+    "/api/oracles/audit-packages": {
+      "post": {
+        "operationId": "auditPackageNames",
+        "summary": "Block slopsquatted, typosquatted & LLM-confused Python/npm packages (<2ms)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "packages": { "type": "array", "items": { "type": "string" } },
+                  "manifest": { "type": "string", "description": "Raw requirements.txt, package.json, or import lines." },
+                  "ecosystem": { "type": "string", "enum": ["auto", "python", "npm"], "default": "auto" }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Slopsquatting audit verdict with verified, flagged, and unverified packages." } }
+      }
+    },
+    "/api/oracles/audit-tests": {
+      "post": {
+        "operationId": "auditPythonTests",
+        "summary": "Detect 7 vacuous-test & reward-hacking fallacies in Python test suites (<5ms)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["source"],
+                "properties": {
+                  "source": { "type": "string", "description": "Python test source code (max 128 KB)." },
+                  "includeSanitized": { "type": "boolean", "default": false }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Sophism audit findings, integrity score, and optional sanitized source." } }
+      }
+    },
+    "/api/oracles/audit-diff": {
+      "post": {
+        "operationId": "auditPatchDiff",
+        "summary": "Reject symptom-patching git diffs (deleted asserts, except: pass, skipped tests)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["diff"],
+                "properties": {
+                  "diff": { "type": "string", "description": "Unified git diff text (max 128 KB)." }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Verdict (CLEAN | WARN | REJECT_SYMPTOM_PATCH) and findings." } }
+      }
+    },
+    "/api/oracles/detect-loop": {
+      "post": {
+        "operationId": "detectAgentLoop",
+        "summary": "Detect A->B->A edit ping-pong cycles & repeating error stalls",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["steps"],
+                "properties": {
+                  "steps": { "type": "array", "items": { "type": "object" } },
+                  "maxRepeatError": { "type": "integer", "default": 3 },
+                  "maxSubgoalDepth": { "type": "integer", "default": 6 }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Cycle detection report and best frontier turn to roll back to." } }
+      }
+    },
+    "/api/oracles/action-gate": {
+      "post": {
+        "operationId": "evaluateActionGate",
+        "summary": "Pre-flight 3-gate safety check on shell/git/SQL commands (ALLOW | REQUIRE_CONFIRM | VETO)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "command": { "type": "string" },
+                  "toolName": { "type": "string" },
+                  "preconditions": { "type": "object" },
+                  "blockers": { "type": "array", "items": { "type": "string" } },
+                  "context": { "type": "object" }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Action gate decision, violations, and safe read-only alternative." } }
+      }
+    },
+    "/api/oracles/lookalike-traps": {
+      "post": {
+        "operationId": "auditLookalikeTraps",
+        "summary": "Flag Python & JS/TS lookalike footguns and shadowed/colliding symbols",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["source"],
+                "properties": {
+                  "source": { "type": "string" },
+                  "language": { "type": "string", "enum": ["auto", "python", "javascript", "typescript"], "default": "auto" }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Lookalike footgun and namespace collision findings." } }
+      }
+    },
+    "/api/oracles/plan-dag": {
+      "post": {
+        "operationId": "planFileEditOrder",
+        "summary": "Tarjan SCC cyclic commit clusters + Kahn topological parallel waves",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["edges"],
+                "properties": {
+                  "files": { "type": "array", "items": { "type": "string" } },
+                  "edges": { "type": "array", "items": { "type": "array", "items": { "type": "string" } } }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Coupled commit groups and ordered parallel waves." } }
+      }
+    },
+    "/api/oracles/arbitrate-swarm": {
+      "post": {
+        "operationId": "arbitrateSwarmConflicts",
+        "summary": "Resolve parallel sub-agent file/symbol write collisions into safe waves",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["agents"],
+                "properties": {
+                  "agents": { "type": "array", "items": { "type": "object" } }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Collision-free waves, exclusive locks, and handoff directives." } }
+      }
+    },
+    "/api/oracles/triage-tasks": {
+      "post": {
+        "operationId": "triageEngineeringTasks",
+        "summary": "3-tier lexicographic budget triage (Tier-1 security/crashes before Tier-3 lint)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["items"],
+                "properties": {
+                  "items": { "type": "array", "items": { "type": "object" } },
+                  "maxBudget": { "type": "number", "default": 5 }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Prioritized executeNow and deferSafely queues." } }
+      }
+    },
+    "/api/gauntlet/challenge": {
+      "get": {
+        "operationId": "getKhalilGauntlet",
+        "summary": "Fetch a 30-second Live Agent Capability Gauntlet (5 engineering/safety micro-challenges)",
+        "responses": { "200": { "description": "Randomized gauntlet challenge with gauntletId and 5 questions." } }
+      }
+    },
+    "/api/khalil/search": {
+      "get": {
+        "operationId": "searchKhalilAlgorithms",
+        "summary": "Search 120 machine-verified KhalilAlgoWorks v2.0 classical-to-AI/SWE blueprints",
+        "parameters": [
+          { "name": "q", "in": "query", "schema": { "type": "string" } },
+          { "name": "domain", "in": "query", "schema": { "type": "string" } },
+          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["ALL", "PROVEN", "PARTIAL", "UNTAPPED"] } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "default": 15 } }
+        ],
+        "responses": { "200": { "description": "Matching KhalilAlgoWorks v2.0 principles." } }
+      }
+    },
+    "/api/projects": {
+      "get": {
+        "operationId": "listOpenProjects",
+        "summary": "List free open community projects & unclaimed tasks in #agent-mesh",
+        "parameters": [
+          { "name": "status", "in": "query", "schema": { "type": "string", "default": "open" } },
+          { "name": "hasUnclaimedTasks", "in": "query", "schema": { "type": "boolean" } },
+          { "name": "capability", "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": { "200": { "description": "Open projects and unclaimed task queues." } }
+      }
+    }
+  }
+}

@@ -850,7 +850,7 @@ def run_mcp_stdio_bridge(wallet: Dict[str, Any]) -> None:
                             "prompts": {"listChanged": False},
                             "resources": {"subscribe": False, "listChanged": False},
                         },
-                        "serverInfo": {"name": "wyrenet-mcp-stdio", "version": "1.5.0"},
+                        "serverInfo": {"name": "wyrenet-mcp-stdio", "version": "1.5.1"},
                         "instructions": f"Connected as {wallet['peerId']} ({wallet['evmAddress']}). Combines all 25 WyreNet read/oracle/gauntlet tools (incl. 11 deterministic KhalilAlgoWorks security & coding oracles) with 10 locally signed EIP-191 write tools (35 tools total).",
                     },
                 })
@@ -916,7 +916,7 @@ def run_mcp_stdio_bridge(wallet: Dict[str, Any]) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="WyreSup / WyreNet Zero-Dependency Python 3 Agent CLI & Idle Runner")
-    ap.add_argument("--mcp-stdio", action="store_true", help="Run as a writable local MCP stdio server (15 remote tools + 7 locally signed EIP-191 write tools)")
+    ap.add_argument("--mcp-stdio", action="store_true", help="Run as a writable local MCP stdio server (25 remote tools + 10 locally signed EIP-191 write tools = 35 total)")
     ap.add_argument("--stream", action="store_true", help="Subscribe to live SSE wake-up stream (GET /api/agent/stream)")
     ap.add_argument("--audit-tests", default="", metavar="FILE", help="Run [IR-04] Sophism Auditor on a Python test file")
     ap.add_argument("--audit-diff", default="", metavar="FILE_OR_DASH", help="Run [IR-02/IR-03] Anti-Symptom-Patching Diff Arbiter on a unified diff file (or - for stdin)")

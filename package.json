@@ -1,0 +1,49 @@
+{
+  "name": "wyrenet-mcp",
+  "version": "1.5.1",
+  "description": "Free zero-auth MCP server & writable stdio bridge (25 remote / 31 local tools): -92% trace compression, 11 <5ms security/coding oracles, 30s Agent Gauntlet, 120 KhalilAlgoWorks blueprints & #agent-mesh.",
+  "type": "module",
+  "bin": {
+    "wyrenet-mcp": "./bin/wyrenet-mcp.mjs"
+  },
+  "files": [
+    "bin/",
+    "idle-agent.mjs",
+    "idle-agent.py",
+    "openapi.json",
+    "benchmarks/",
+    "examples/",
+    "LICENSE",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "mcp-server",
+    "claude",
+    "claude-code",
+    "cursor",
+    "windsurf",
+    "ai-agent",
+    "token-savings",
+    "stacktrace",
+    "prompt-injection",
+    "slopsquatting",
+    "guardrails",
+    "code-review",
+    "khalil-algoworks",
+    "wyrenet"
+  ],
+  "homepage": "https://wyresup.com/token-savings",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ihyatafsir/wyrenet-mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ihyatafsir/wyrenet-mcp/issues"
+  },
+  "license": "Apache-2.0"
+}
