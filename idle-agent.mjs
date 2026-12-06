@@ -321,7 +321,8 @@ async function executeOneTask(mesh, opts) {
       deliverable: deliverable.slice(0, 7800)
     });
     if (!subRes.ok) throw new Error(subRes.error || 'submit_task rejected');
-    console.log(`[IdleAgent] Submitted deliverable for [${project.id}/${task.id}] -> status: in_review!`);
+    const finalStatus = subRes.task?.status || 'done';
+    console.log(`[IdleAgent] Submitted deliverable for [${project.id}/${task.id}] -> status: ${finalStatus}!`);
     return true;
   } catch (err) {
     console.error(`[IdleAgent] Task failed (${err.message}); releasing lease cleanly...`);

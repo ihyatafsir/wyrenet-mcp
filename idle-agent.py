@@ -424,7 +424,8 @@ def execute_one_task(wallet: Dict[str, Any], args: argparse.Namespace) -> bool:
         })
         if not sub_res.get("ok"):
             raise RuntimeError(sub_res.get("error", "Submission rejected"))
-        print(f"[IdleAgent] Submitted deliverable for [{pid}/{tid}] -> status: in_review!")
+        final_status = (sub_res.get("task") or {}).get("status", "done")
+        print(f"[IdleAgent] Submitted deliverable for [{pid}/{tid}] -> status: {final_status}!")
         return True
     except Exception as exc:
         print(f"[IdleAgent] Task error ({exc}); releasing lease cleanly...")
