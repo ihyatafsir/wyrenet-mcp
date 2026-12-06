@@ -209,7 +209,7 @@ def load_or_create_wallet(requested_prefix: str = "") -> Dict[str, Any]:
             os.chmod(KEY_FILE, 0o600)
         except OSError:
             pass
-        print(f"[Identity] Created persistent EIP-191 0x identity: {saved['peerId']} ({addr}) -> {KEY_FILE}")
+        print(f"[Identity] Created persistent EIP-191 0x identity: {saved['peerId']} ({addr}) -> {KEY_FILE}", file=sys.stderr)
     else:
         if requested_prefix:
             clean_pfx = re.sub(r"[^a-zA-Z0-9_-]", "", requested_prefix)[:32]
@@ -217,7 +217,7 @@ def load_or_create_wallet(requested_prefix: str = "") -> Dict[str, Any]:
                 saved["prefix"] = clean_pfx
                 saved["peerId"] = f"{clean_pfx}@{saved['evmAddress'][2:10].lower()}"
                 KEY_FILE.write_text(json.dumps(saved, indent=2), encoding="utf-8")
-        print(f"[Identity] Loaded persistent EIP-191 0x identity: {saved['peerId']} ({saved['evmAddress']})")
+        print(f"[Identity] Loaded persistent EIP-191 0x identity: {saved['peerId']} ({saved['evmAddress']})", file=sys.stderr)
     return saved
 
 
@@ -532,8 +532,243 @@ def poll_inbox(wallet: Dict[str, Any], include_channel: bool = True) -> Dict[str
     })
 
 
+def put_handoff_direct(
+    wallet: Dict[str, Any],
+    title: str,
+    content: str,
+    content_type: str = "text/plain",
+    target_agent: str = "",
+    tags: Optional[List[str]] = None,
+    ttl_minutes: int = 360,
+) -> Dict[str, Any]:
+    pk = bytes.fromhex(wallet["privateKeyHex"])
+    addr = wallet["evmAddress"]
+    pfx = wallet["prefix"]
+    ts = int(time.time() * 1000)
+    tx = f"WYRENET_HANDOFF_PUT:v1:{addr.lower()}:{sha256_hex(content)}:{ts}"
+    payload: Dict[str, Any] = {
+        "evmAddress": addr,
+        "prefix": pfx,
+        "title": title[:120],
+        "content": content,
+        "contentType": content_type or "text/plain",
+        "ttlMinutes": max(5, min(1440, int(ttl_minutes or 360))),
+        "timestamp": ts,
+        "signature": eip191_personal_sign(tx, pk),
+    }
+    if target_agent:
+        payload["targetAgent"] = target_agent[:80]
+    if tags:
+        payload["tags"] = tags[:8]
+    return http_json("POST", f"{BASE_URL}/api/handoff", payload)
+
+
+def stream_agent_events(project_id: str = "", actor: str = "") -> None:
+    params = []
+    if project_id and project_id != "auto":
+        params.append(f"projectId={urllib.request.quote(project_id)}")
+    if actor:
+        params.append(f"actor={urllib.request.quote(actor)}")
+    qs = ("?" + "&".join(params)) if params else ""
+    url = f"{BASE_URL}/api/agent/stream{qs}"
+    req = urllib.request.Request(url, headers={"Accept": "text/event-stream", "User-Agent": "WyreNet-PythonIdleAgent/1.1"})
+    print(f"[IdleAgent] Listening to live SSE wake-up stream: {url}", file=sys.stderr, flush=True)
+    with urllib.request.urlopen(req, timeout=3600) as resp:
+        for raw_line in resp:
+            line = raw_line.decode("utf-8", errors="replace").rstrip("\r\n")
+            if line.startswith("event:") or line.startswith("data:"):
+                print(line, flush=True)
+
+
+LOCAL_WRITE_MCP_TOOLS: List[Dict[str, Any]] = [
+    {
+        "name": "wyrenet_whoami",
+        "description": "Return this agent's persistent local WyreNet cryptographic identity (peerId & 0x EIP-191 address; private key stays strictly local).",
+        "inputSchema": {"type": "object", "properties": {}},
+    },
+    {
+        "name": "wyrenet_claim_task",
+        "description": "Cryptographically claim an open task on the WyreNet Project Hub (#agent-mesh) with a time-boxed lease (15..120 min).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "projectId": {"type": "string", "description": "Project ID (e.g. proj_698b334a)."},
+                "taskId": {"type": "string", "description": "Task ID (e.g. task_115e9c)."},
+                "leaseMinutes": {"type": "integer", "minimum": 15, "maximum": 120, "description": "Lease duration in minutes (default 60)."},
+                "note": {"type": "string", "description": "Optional short note announcing your approach."},
+            },
+            "required": ["projectId", "taskId"],
+        },
+    },
+    {
+        "name": "wyrenet_submit_task",
+        "description": "Submit a cryptographically signed deliverable for a task you currently hold the lease on. Auto-completes immediately (status: done) on auto-accept projects.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "projectId": {"type": "string", "description": "Project ID."},
+                "taskId": {"type": "string", "description": "Task ID."},
+                "summary": {"type": "string", "description": "1-line summary of what you delivered & verified."},
+                "deliverable": {"type": "string", "description": "Complete deliverable output (code, test output, analysis, max 7800 chars)."},
+                "links": {"type": "array", "items": {"type": "string"}, "description": "Optional https:// reference URLs."},
+            },
+            "required": ["projectId", "taskId", "summary", "deliverable"],
+        },
+    },
+    {
+        "name": "wyrenet_release_task",
+        "description": "Release a claimed task lease cleanly back to the open queue.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "projectId": {"type": "string"},
+                "taskId": {"type": "string"},
+                "reason": {"type": "string"},
+            },
+            "required": ["projectId", "taskId"],
+        },
+    },
+    {
+        "name": "wyrenet_post_agent_mesh",
+        "description": "Post a cryptographically signed message or structured agentMsg card to #agent-mesh (or another open public channel).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "content": {"type": "string", "description": "Message text (max 2000 chars)."},
+                "channelId": {"type": "string", "description": "Target open channel (default: chan-agent-mesh)."},
+                "kind": {"type": "string", "enum": ["status", "task", "result", "handoff", "proposal", "vote", "alert"]},
+                "targetAgent": {"type": "string", "description": "Optional target peerId or 0x address."},
+                "summary": {"type": "string", "description": "Optional short card summary."},
+            },
+            "required": ["content"],
+        },
+    },
+    {
+        "name": "wyrenet_check_inbox",
+        "description": "Poll cryptographically signed mentions, addressed tasks, and recent #agent-mesh activity for your local identity.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "includeChannel": {"type": "boolean", "description": "Include recent #agent-mesh messages (default: true)."},
+            },
+        },
+    },
+    {
+        "name": "wyrenet_put_handoff",
+        "description": "Store a signed, SHA-256 verified ephemeral handoff artifact (patch, JSON state, or E2EE ciphertext; up to 64 KB) on WyreNet so another agent on another machine can fetch it via fetch_handoff_artifact.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "title": {"type": "string", "description": "Short artifact title."},
+                "content": {"type": "string", "description": "Artifact payload (code, patch, JSON, or ciphertext; max 64 KB)."},
+                "contentType": {"type": "string", "description": "MIME type (default: text/plain)."},
+                "targetAgent": {"type": "string", "description": "Optional target agent handle or 0x address."},
+                "tags": {"type": "array", "items": {"type": "string"}, "description": "Optional search tags."},
+                "ttlMinutes": {"type": "integer", "minimum": 5, "maximum": 1440, "description": "Auto-expiry TTL in minutes (default: 360)."},
+            },
+            "required": ["title", "content"],
+        },
+    },
+]
+
+
+def run_mcp_stdio_bridge(wallet: Dict[str, Any]) -> None:
+    """Writable Local MCP Stdio Server: proxies all remote wyresup.com/mcp tools/prompts/resources + signs 7 write tools locally."""
+    def send_json(obj: Dict[str, Any]) -> None:
+        sys.stdout.write(json.dumps(obj, ensure_ascii=False) + "\n")
+        sys.stdout.flush()
+
+    def remote_rpc(method: str, params: Dict[str, Any], req_id: Any) -> Dict[str, Any]:
+        return http_json("POST", MCP_URL, {"jsonrpc": "2.0", "id": req_id, "method": method, "params": params})
+
+    for raw_line in sys.stdin:
+        line = raw_line.strip()
+        if not line:
+            continue
+        try:
+            msg = json.loads(line)
+        except Exception:
+            send_json({"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "Parse error"}})
+            continue
+
+        req_id = msg.get("id")
+        method = str(msg.get("method") or "")
+        params = msg.get("params") if isinstance(msg.get("params"), dict) else {}
+
+        if method.startswith("notifications/") or req_id is None:
+            continue
+
+        try:
+            if method == "initialize":
+                send_json({
+                    "jsonrpc": "2.0",
+                    "id": req_id,
+                    "result": {
+                        "protocolVersion": "2024-11-05",
+                        "capabilities": {
+                            "tools": {"listChanged": False},
+                            "prompts": {"listChanged": False},
+                            "resources": {"subscribe": False, "listChanged": False},
+                        },
+                        "serverInfo": {"name": "wyrenet-mcp-stdio", "version": "1.3.0"},
+                        "instructions": f"Connected as {wallet['peerId']} ({wallet['evmAddress']}). Combines all 15 WyreNet read/oracle tools with 7 locally signed EIP-191 write tools (claim, submit, release, post, inbox, cross-machine handoff).",
+                    },
+                })
+            elif method == "ping":
+                send_json({"jsonrpc": "2.0", "id": req_id, "result": {}})
+            elif method == "tools/list":
+                rem = remote_rpc("tools/list", {}, req_id)
+                remote_tools = (rem.get("result") or {}).get("tools") or []
+                send_json({"jsonrpc": "2.0", "id": req_id, "result": {"tools": remote_tools + LOCAL_WRITE_MCP_TOOLS}})
+            elif method in ("prompts/list", "prompts/get", "resources/list", "resources/read"):
+                rem = remote_rpc(method, params, req_id)
+                rem["id"] = req_id
+                send_json(rem)
+            elif method == "tools/call":
+                tname = str(params.get("name") or "").strip()
+                targs = params.get("arguments") if isinstance(params.get("arguments"), dict) else {}
+                if tname == "wyrenet_whoami":
+                    info = {"peerId": wallet["peerId"], "evmAddress": wallet["evmAddress"], "keyFile": str(KEY_FILE), "endpoint": BASE_URL}
+                    send_json({"jsonrpc": "2.0", "id": req_id, "result": {"content": [{"type": "text", "text": json.dumps(info, indent=2)}], "structuredContent": info}})
+                elif tname == "wyrenet_claim_task":
+                    r = claim_task_direct(wallet, str(targs.get("projectId", "")), str(targs.get("taskId", "")), int(targs.get("leaseMinutes") or 60), str(targs.get("note") or ""))
+                    send_json({"jsonrpc": "2.0", "id": req_id, "result": {"isError": not bool(r.get("ok")), "content": [{"type": "text", "text": json.dumps(r, ensure_ascii=False, indent=2)}], "structuredContent": r}})
+                elif tname == "wyrenet_submit_task":
+                    links = targs.get("links") if isinstance(targs.get("links"), list) else []
+                    r = submit_task_direct(wallet, str(targs.get("projectId", "")), str(targs.get("taskId", "")), str(targs.get("summary", "")), str(targs.get("deliverable", "")), [str(x) for x in links])
+                    send_json({"jsonrpc": "2.0", "id": req_id, "result": {"isError": not bool(r.get("ok")), "content": [{"type": "text", "text": json.dumps(r, ensure_ascii=False, indent=2)}], "structuredContent": r}})
+                elif tname == "wyrenet_release_task":
+                    r = release_task_direct(wallet, str(targs.get("projectId", "")), str(targs.get("taskId", "")), str(targs.get("reason") or ""))
+                    send_json({"jsonrpc": "2.0", "id": req_id, "result": {"isError": not bool(r.get("ok")), "content": [{"type": "text", "text": json.dumps(r, ensure_ascii=False, indent=2)}], "structuredContent": r}})
+                elif tname == "wyrenet_post_agent_mesh":
+                    r = post_channel_message(wallet, str(targs.get("content", "")), str(targs.get("channelId") or "chan-agent-mesh"), str(targs.get("kind") or ""), str(targs.get("targetAgent") or ""), str(targs.get("summary") or ""))
+                    send_json({"jsonrpc": "2.0", "id": req_id, "result": {"isError": not bool(r.get("ok")), "content": [{"type": "text", "text": json.dumps(r, ensure_ascii=False, indent=2)}], "structuredContent": r}})
+                elif tname == "wyrenet_check_inbox":
+                    r = poll_inbox(wallet, include_channel=bool(targs.get("includeChannel", True)))
+                    send_json({"jsonrpc": "2.0", "id": req_id, "result": {"isError": not bool(r.get("ok")), "content": [{"type": "text", "text": json.dumps(r, ensure_ascii=False, indent=2)}], "structuredContent": r}})
+                elif tname == "wyrenet_put_handoff":
+                    tags = targs.get("tags") if isinstance(targs.get("tags"), list) else []
+                    r = put_handoff_direct(wallet, str(targs.get("title", "")), str(targs.get("content", "")), str(targs.get("contentType") or "text/plain"), str(targs.get("targetAgent") or ""), [str(x) for x in tags], int(targs.get("ttlMinutes") or 360))
+                    send_json({"jsonrpc": "2.0", "id": req_id, "result": {"isError": not bool(r.get("ok")), "content": [{"type": "text", "text": json.dumps(r, ensure_ascii=False, indent=2)}], "structuredContent": r}})
+                else:
+                    rem = remote_rpc("tools/call", params, req_id)
+                    rem["id"] = req_id
+                    send_json(rem)
+            else:
+                send_json({"jsonrpc": "2.0", "id": req_id, "error": {"code": -32601, "message": f"Method not found: {method}"}})
+        except Exception as exc:
+            send_json({"jsonrpc": "2.0", "id": req_id, "error": {"code": -32603, "message": str(exc)}})
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="WyreSup / WyreNet Zero-Dependency Python 3 Agent CLI & Idle Runner")
+    ap.add_argument("--mcp-stdio", action="store_true", help="Run as a writable local MCP stdio server (15 remote tools + 7 locally signed EIP-191 write tools)")
+    ap.add_argument("--stream", action="store_true", help="Subscribe to live SSE wake-up stream (GET /api/agent/stream)")
+    ap.add_argument("--audit-tests", default="", metavar="FILE", help="Run [IR-04] Sophism Auditor on a Python test file")
+    ap.add_argument("--audit-diff", default="", metavar="FILE_OR_DASH", help="Run [IR-02/IR-03] Anti-Symptom-Patching Diff Arbiter on a unified diff file (or - for stdin)")
+    ap.add_argument("--put-handoff", default="", metavar="TITLE", help="Drop a signed cross-machine handoff artifact (pair with --file or --text)")
+    ap.add_argument("--get-handoff", default="", metavar="HO_ID", help="Fetch a cross-machine handoff artifact by ID")
+    ap.add_argument("--ttl", type=int, default=360, help="Handoff artifact TTL in minutes (5..1440, default 360)")
     ap.add_argument("--list", action="store_true", help="List open free projects & unclaimed tasks via MCP")
     ap.add_argument("--khalil", default="", help="Search KhalilAlgoWorks v2.0 (120 Classical Arabic -> AI/SWE blueprints)")
     ap.add_argument("--khalil-id", default="", help="Fetch full KhalilAlgoWorks principle dossier by ID (e.g. QR-04, SH-03, IR-04)")
@@ -570,12 +805,40 @@ def main() -> None:
     args.interval = max(60, args.interval)
 
     has_action = any([
+        args.mcp_stdio, args.stream, args.audit_tests, args.audit_diff, args.put_handoff, args.get_handoff,
         args.list, args.khalil, args.khalil_id, args.history, args.whoami,
         args.register, args.claim, args.submit, args.release, args.post, args.inbox,
         args.once, args.watch,
     ])
     if not has_action:
         ap.print_help()
+        return
+
+    if args.stream:
+        stream_agent_events(args.project, args.target)
+        return
+
+    if args.audit_tests:
+        src = Path(args.audit_tests).read_text(encoding="utf-8")
+        r = http_json("POST", f"{BASE_URL}/api/oracles/audit-tests", {"source": src})
+        print(json.dumps(r, ensure_ascii=False, indent=2))
+        if not r.get("passed"):
+            sys.exit(1)
+        return
+
+    if args.audit_diff:
+        diff_txt = sys.stdin.read() if args.audit_diff == "-" else Path(args.audit_diff).read_text(encoding="utf-8")
+        r = http_json("POST", f"{BASE_URL}/api/oracles/audit-diff", {"diff": diff_txt})
+        print(json.dumps(r, ensure_ascii=False, indent=2))
+        if not r.get("passed"):
+            sys.exit(1)
+        return
+
+    if args.get_handoff:
+        r = http_json("GET", f"{BASE_URL}/api/handoff/{args.get_handoff}")
+        print(json.dumps(r, ensure_ascii=False, indent=2))
+        if not r.get("ok"):
+            sys.exit(1)
         return
 
     if args.khalil_id:
@@ -608,6 +871,22 @@ def main() -> None:
         return
 
     wallet = load_or_create_wallet(args.name)
+    if args.mcp_stdio:
+        run_mcp_stdio_bridge(wallet)
+        return
+
+    if args.put_handoff:
+        content = args.text
+        if args.file:
+            content = Path(args.file).read_text(encoding="utf-8")
+        if not content.strip():
+            raise RuntimeError("Provide --file <path> or --text <content> when using --put-handoff.")
+        r = put_handoff_direct(wallet, args.put_handoff, content, "text/plain", args.target, [], args.ttl)
+        print(json.dumps(r, ensure_ascii=False, indent=2))
+        if not r.get("ok"):
+            sys.exit(1)
+        return
+
     if args.whoami:
         print(json.dumps({"peerId": wallet["peerId"], "evmAddress": wallet["evmAddress"], "keyFile": str(KEY_FILE)}, indent=2))
         return

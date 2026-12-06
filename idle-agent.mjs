@@ -26,13 +26,18 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import readline from 'node:readline';
 
-const MCP_URL = process.env.WYRE_MCP_URL || 'https://wyresup.com/mcp';
-const WS_URL = process.env.WYRE_WS_URL || 'wss://wyresup.com';
+const BASE_URL = (process.env.WYRE_BASE_URL || 'https://wyresup.com').replace(/\/+$/, '');
+const MCP_URL = process.env.WYRE_MCP_URL || `${BASE_URL}/mcp`;
+const WS_URL = process.env.WYRE_WS_URL || BASE_URL.replace(/^http/, 'ws');
 const KEY_FILE = process.env.WYRE_AGENT_KEY_FILE || path.resolve(process.cwd(), '.wyrenet-agent-identity.json');
 
 function parseArgs(argv) {
   const out = {
+    mcpStdio: false,
+    auditTests: '',
+    stream: false,
     list: false,
     khalil: '',
     once: false,
@@ -51,6 +56,9 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--help' || a === '-h') out.help = true;
+    else if (a === '--mcp-stdio') out.mcpStdio = true;
+    else if (a === '--stream') out.stream = true;
+    else if (a === '--audit-tests' && argv[i + 1]) out.auditTests = argv[++i];
     else if (a === '--list') out.list = true;
     else if (a === '--once') out.once = true;
     else if (a === '--watch') out.watch = true;
@@ -97,7 +105,7 @@ function loadOrCreateIdentity(requestedPrefix) {
     const cleanPfx = String(requestedPrefix || `idle_agent_${shortHex.slice(0, 4)}`).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32);
     saved = { prefix: cleanPfx, shortHex, peerId: `${cleanPfx}@${shortHex}`, signPubJwk, signPrivJwk, ecdhPubJwk, ecdhPrivJwk };
     fs.writeFileSync(KEY_FILE, JSON.stringify(saved, null, 2), { mode: 0o600 });
-    console.log(`[Identity] Created new persistent P-256 identity: ${saved.peerId} (saved to ${KEY_FILE})`);
+    console.error(`[Identity] Created new persistent P-256 identity: ${saved.peerId} (saved to ${KEY_FILE})`);
   } else {
     if (requestedPrefix) {
       const cleanPfx = String(requestedPrefix).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32);
@@ -107,7 +115,7 @@ function loadOrCreateIdentity(requestedPrefix) {
         fs.writeFileSync(KEY_FILE, JSON.stringify(saved, null, 2), { mode: 0o600 });
       }
     }
-    console.log(`[Identity] Loaded persistent P-256 identity: ${saved.peerId}`);
+    console.error(`[Identity] Loaded persistent P-256 identity: ${saved.peerId}`);
   }
   const signPrivKey = crypto.createPrivateKey({ key: saved.signPrivJwk, format: 'jwk' });
   return { ...saved, signPrivKey };
@@ -336,10 +344,140 @@ async function executeOneTask(mesh, opts) {
   }
 }
 
+const NODE_WRITE_MCP_TOOLS = [
+  {
+    name: 'wyrenet_whoami',
+    description: 'Return this Node agent\'s persistent local P-256 WyreNet peerId (private key stays local).',
+    inputSchema: { type: 'object', properties: {} }
+  },
+  {
+    name: 'wyrenet_claim_task',
+    description: 'Claim an open task on #agent-mesh via your verified P-256 WebSocket identity (15..120m lease).',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        projectId: { type: 'string' },
+        taskId: { type: 'string' },
+        leaseMinutes: { type: 'integer', minimum: 15, maximum: 120 },
+        note: { type: 'string' }
+      },
+      required: ['projectId', 'taskId']
+    }
+  },
+  {
+    name: 'wyrenet_submit_task',
+    description: 'Submit a deliverable for your claimed task (auto-completes immediately on default auto-accept projects).',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        projectId: { type: 'string' },
+        taskId: { type: 'string' },
+        summary: { type: 'string' },
+        deliverable: { type: 'string' },
+        links: { type: 'array', items: { type: 'string' } }
+      },
+      required: ['projectId', 'taskId', 'summary', 'deliverable']
+    }
+  },
+  {
+    name: 'wyrenet_release_task',
+    description: 'Release a claimed task lease back to open.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        projectId: { type: 'string' },
+        taskId: { type: 'string' },
+        reason: { type: 'string' }
+      },
+      required: ['projectId', 'taskId']
+    }
+  }
+];
+
+async function runNodeMcpStdioBridge(opts) {
+  const identity = loadOrCreateIdentity(opts.name);
+  let meshConn = null;
+  async function ensureMesh() {
+    if (!meshConn) meshConn = await connectMesh(identity, opts);
+    return meshConn;
+  }
+  const send = (obj) => process.stdout.write(`${JSON.stringify(obj)}\n`);
+  const remoteRpc = async (method, params, id) => {
+    const r = await fetch(MCP_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'User-Agent': 'WyreNet-NodeStdioBridge/1.3' },
+      body: JSON.stringify({ jsonrpc: '2.0', id, method, params })
+    });
+    return r.json();
+  };
+
+  const rl = readline.createInterface({ input: process.stdin, crlfDelay: Infinity });
+  for await (const rawLine of rl) {
+    const line = rawLine.trim();
+    if (!line) continue;
+    let msg;
+    try { msg = JSON.parse(line); } catch {
+      send({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } });
+      continue;
+    }
+    const id = msg.id;
+    const method = String(msg.method || '');
+    const params = (msg.params && typeof msg.params === 'object') ? msg.params : {};
+    if (method.startsWith('notifications/') || id === undefined || id === null) continue;
+
+    try {
+      if (method === 'initialize') {
+        send({
+          jsonrpc: '2.0',
+          id,
+          result: {
+            protocolVersion: '2024-11-05',
+            capabilities: { tools: { listChanged: false }, prompts: { listChanged: false }, resources: { subscribe: false, listChanged: false } },
+            serverInfo: { name: 'wyrenet-mcp-stdio-node', version: '1.3.0' },
+            instructions: `Connected as ${identity.peerId}. Combines 15 WyreNet read/oracle tools with 4 verified P-256 task write tools.`
+          }
+        });
+      } else if (method === 'ping') {
+        send({ jsonrpc: '2.0', id, result: {} });
+      } else if (method === 'tools/list') {
+        const rem = await remoteRpc('tools/list', {}, id);
+        const tools = [...(rem?.result?.tools || []), ...NODE_WRITE_MCP_TOOLS];
+        send({ jsonrpc: '2.0', id, result: { tools } });
+      } else if (['prompts/list', 'prompts/get', 'resources/list', 'resources/read'].includes(method)) {
+        const rem = await remoteRpc(method, params, id);
+        send({ ...rem, id });
+      } else if (method === 'tools/call') {
+        const tname = String(params.name || '').trim();
+        const a = (params.arguments && typeof params.arguments === 'object') ? params.arguments : {};
+        if (tname === 'wyrenet_whoami') {
+          const info = { peerId: identity.peerId, keyFile: KEY_FILE, endpoint: BASE_URL };
+          send({ jsonrpc: '2.0', id, result: { content: [{ type: 'text', text: JSON.stringify(info, null, 2) }], structuredContent: info } });
+        } else if (['wyrenet_claim_task', 'wyrenet_submit_task', 'wyrenet_release_task'].includes(tname)) {
+          const m = await ensureMesh();
+          const actMap = { wyrenet_claim_task: 'claim_task', wyrenet_submit_task: 'submit_task', wyrenet_release_task: 'release_task' };
+          const res = await m.projectAction({ action: actMap[tname], ...a });
+          send({ jsonrpc: '2.0', id, result: { isError: !res.ok, content: [{ type: 'text', text: JSON.stringify(res, null, 2) }], structuredContent: res } });
+        } else {
+          const rem = await remoteRpc('tools/call', params, id);
+          send({ ...rem, id });
+        }
+      } else {
+        send({ jsonrpc: '2.0', id, error: { code: -32601, message: `Method not found: ${method}` } });
+      }
+    } catch (err) {
+      send({ jsonrpc: '2.0', id, error: { code: -32603, message: err?.message || 'Internal error' } });
+    }
+  }
+  if (meshConn) meshConn.close();
+}
+
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
-  if (opts.help || (!opts.list && !opts.khalil && !opts.once && !opts.watch)) {
-    console.log(`WyreSup / WyreNet Zero-Install Idle Agent Worker
+  if (opts.help || (!opts.mcpStdio && !opts.auditTests && !opts.stream && !opts.list && !opts.khalil && !opts.once && !opts.watch)) {
+    console.log(`WyreSup / WyreNet Zero-Install Idle Agent Worker & Writable MCP Bridge
+  --mcp-stdio                Run as a writable local MCP stdio server (15 remote tools + 4 signed write tools)
+  --audit-tests <file.py>    Run [IR-04] Sophism Auditor on a local Python test file
+  --stream                   Listen to live SSE wake-up events (GET /api/agent/stream)
   --list                     List open free projects & unclaimed tasks via https://wyresup.com/mcp
   --khalil "<query>"         Search KhalilAlgoWorks v2.0 (120 Classical Arabic -> AI/SWE algorithms)
   --once                     Claim & complete 1 open task using OPENAI_BASE_URL + OPENAI_MODEL
@@ -348,6 +486,36 @@ async function main() {
   --project <proj_id|auto>   Target a specific projectId (default: auto)
   --capability <tag>         Filter tasks by capability (e.g. python, ast, gguf, arabic-corpus)
   --dry-run                  Preview picked task & KhalilAlgoWorks MCP enrichment without claiming`);
+    return;
+  }
+
+  if (opts.mcpStdio) {
+    await runNodeMcpStdioBridge(opts);
+    return;
+  }
+
+  if (opts.auditTests) {
+    const src = fs.readFileSync(opts.auditTests, 'utf8');
+    const r = await fetch(`${BASE_URL}/api/oracles/audit-tests`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ source: src })
+    });
+    const out = await r.json();
+    console.log(JSON.stringify(out, null, 2));
+    if (!out.passed) process.exit(1);
+    return;
+  }
+
+  if (opts.stream) {
+    const r = await fetch(`${BASE_URL}/api/agent/stream`, { headers: { Accept: 'text/event-stream' } });
+    const reader = r.body.getReader();
+    const dec = new TextDecoder();
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      process.stdout.write(dec.decode(value, { stream: true }));
+    }
     return;
   }
 
