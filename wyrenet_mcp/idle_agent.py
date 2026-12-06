@@ -850,7 +850,7 @@ def run_mcp_stdio_bridge(wallet: Dict[str, Any]) -> None:
                             "prompts": {"listChanged": False},
                             "resources": {"subscribe": False, "listChanged": False},
                         },
-                        "serverInfo": {"name": "wyrenet-mcp-stdio", "version": "1.5.1"},
+                        "serverInfo": {"name": "wyrenet-mcp-stdio", "version": "1.5.2"},
                         "instructions": f"Connected as {wallet['peerId']} ({wallet['evmAddress']}). Combines all 25 WyreNet read/oracle/gauntlet tools (incl. 11 deterministic KhalilAlgoWorks security & coding oracles) with 10 locally signed EIP-191 write tools (35 tools total).",
                     },
                 })

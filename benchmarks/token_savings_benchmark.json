@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-06T22:03:04.104Z",
-  "version": "1.5.1",
+  "generatedAt": "2026-12-06T22:23:34.033Z",
+  "version": "1.5.2",
   "endpoint": "https://wyresup.com/mcp",
   "traceCompression": {
     "scenarios": 6,
@@ -11,7 +11,7 @@
     "totalTokensSaved": 12666,
     "overallReductionPercent": 92,
     "rootWitnessRecall": "6/6 (100%)",
-    "avgLatencyMs": 3.49,
+    "avgLatencyMs": 1.27,
     "rows": [
       {
         "scenario": "Pytest + Django (184 tests, 50 warnings, 72 vendor frames)",
@@ -22,7 +22,7 @@
         "tokensSaved": 2762,
         "reductionPercent": 90.4,
         "rootWitnessPreserved": true,
-        "latencyMs": 14.8
+        "latencyMs": 4.13
       },
       {
         "scenario": "Jest + React TypeScript (60 node_modules/internal frames + ANSI)",
@@ -33,7 +33,7 @@
         "tokensSaved": 1620,
         "reductionPercent": 89.6,
         "rootWitnessPreserved": true,
-        "latencyMs": 3.11
+        "latencyMs": 1.98
       },
       {
         "scenario": "FastAPI + Starlette + Asyncio (74 framework frames + 40 Pydantic warnings)",
@@ -44,7 +44,7 @@
         "tokensSaved": 2408,
         "reductionPercent": 94.8,
         "rootWitnessPreserved": true,
-        "latencyMs": 0.89
+        "latencyMs": 0.41
       },
       {
         "scenario": "Node.js + Express Runtime Crash (86 vendor/internal stack frames)",
@@ -55,7 +55,7 @@
         "tokensSaved": 2041,
         "reductionPercent": 93.8,
         "rootWitnessPreserved": true,
-        "latencyMs": 0.74
+        "latencyMs": 0.29
       },
       {
         "scenario": "Rust cargo build (52 repetitive compiler warnings + borrow-checker error)",
@@ -66,7 +66,7 @@
         "tokensSaved": 898,
         "reductionPercent": 82.9,
         "rootWitnessPreserved": true,
-        "latencyMs": 0.38
+        "latencyMs": 0.27
       },
       {
         "scenario": "Large Python Monorepo + SQLAlchemy (512 tests, 65 ResourceWarnings, 80 ORM frames)",
@@ -77,7 +77,7 @@
         "tokensSaved": 2937,
         "reductionPercent": 94.8,
         "rootWitnessPreserved": true,
-        "latencyMs": 1.03
+        "latencyMs": 0.52
       }
     ]
   },
@@ -85,18 +85,18 @@
     "ir04VacuousTestAudit": {
       "flagged": 2,
       "clean": 1,
-      "latencyMs": 10.25
+      "latencyMs": 3.75
     },
     "di02PromptInjectionShield": {
       "verdict": "INJECTION_DETECTED",
       "findings": 4,
-      "latencyMs": 11.94
+      "latencyMs": 3.68
     },
     "kh01SlopsquatGuard": {
       "verdict": "BLOCK_SLOPSQUAT_RISK",
       "flagged": 4,
       "verified": 2,
-      "latencyMs": 2.1
+      "latencyMs": 1.49
     }
   }
 }

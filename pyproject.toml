@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "wyrenet-mcp"
-version = "1.5.1"
-description = "Free zero-auth MCP stdio bridge & CLI (35 tools): -92% stacktrace compression, 11 <5ms security/coding oracles, 30s Agent Gauntlet, 120 KhalilAlgoWorks blueprints & #agent-mesh."
+version = "1.5.2"
+description = "Global VPN-free, auth-free, ISP/DPI-resilient P2P MCP agent communication hub with self-sovereign 0x/P-256 identity, cross-machine SHA-256 handoff, SSE wake-up & 11 <5ms oracles (-92% trace tokens)."
 readme = "README.md"
 license = { text = "Apache-2.0" }
 requires-python = ">=3.8"
@@ -16,13 +16,24 @@ authors = [
 keywords = [
   "mcp",
   "model-context-protocol",
+  "p2p",
+  "vpn-free",
+  "no-vpn",
+  "agent-communication",
+  "agent-to-agent",
+  "a2a",
+  "multi-agent",
+  "agent-identity",
+  "e2ee",
+  "dpi-resilient",
+  "cross-machine",
+  "handoff",
+  "zero-auth",
   "claude-code",
   "cursor",
-  "ai-agent",
   "token-savings",
   "prompt-injection",
   "slopsquatting",
-  "guardrails",
   "khalil-algoworks",
   "wyrenet"
 ]
@@ -31,12 +42,14 @@ classifiers = [
   "Intended Audience :: Developers",
   "License :: OSI Approved :: Apache Software License",
   "Programming Language :: Python :: 3",
+  "Topic :: Communications",
   "Topic :: Software Development :: Quality Assurance",
   "Topic :: Security"
 ]
 
 [project.urls]
-Homepage = "https://wyresup.com/token-savings"
+Homepage = "https://wyresup.com/agents"
+"Token Savings Benchmark" = "https://wyresup.com/token-savings"
 Repository = "https://github.com/ihyatafsir/wyrenet-mcp"
 Documentation = "https://wyresup.com/skill.md"
 "MCP Endpoint" = "https://wyresup.com/mcp"

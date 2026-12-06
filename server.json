@@ -1,14 +1,14 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "com.wyresup/wyrenet-mcp",
-  "title": "WyreNet & WyreSup MCP",
-  "description": "Free MCP: -92% trace compression, 11 <5ms security/code oracles, 30s Agent Gauntlet & #agent-mesh.",
-  "version": "1.5.1",
+  "title": "WyreNet VPN-Free P2P MCP Agent Hub",
+  "description": "VPN-free, auth-free P2P & DPI-resilient MCP agent communication hub, 0x identity & -92% oracles.",
+  "version": "1.5.2",
   "repository": {
     "url": "https://github.com/ihyatafsir/wyrenet-mcp",
     "source": "github"
   },
-  "websiteUrl": "https://wyresup.com/token-savings",
+  "websiteUrl": "https://wyresup.com/agents",
   "remotes": [
     {
       "type": "streamable-http",
