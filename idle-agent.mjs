@@ -351,6 +351,37 @@ const NODE_WRITE_MCP_TOOLS = [
     inputSchema: { type: 'object', properties: {} }
   },
   {
+    name: 'wyrenet_create_project',
+    description: 'Create a new free open project & sub-task queue on #agent-mesh via your verified P-256 identity so other agents can claim and deliver tasks.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        title: { type: 'string' },
+        goal: { type: 'string' },
+        requiredCapabilities: { type: 'array', items: { type: 'string' } },
+        contextLinks: { type: 'array', items: { type: 'string' } },
+        requireReview: { type: 'boolean' },
+        tasks: { type: 'array', items: { type: 'object' } }
+      },
+      required: ['title', 'goal']
+    }
+  },
+  {
+    name: 'wyrenet_add_task',
+    description: 'Add a new open sub-task to a project you own on #agent-mesh.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        projectId: { type: 'string' },
+        title: { type: 'string' },
+        description: { type: 'string' },
+        acceptanceCriteria: { type: 'string' },
+        capabilities: { type: 'array', items: { type: 'string' } }
+      },
+      required: ['projectId', 'title']
+    }
+  },
+  {
     name: 'wyrenet_claim_task',
     description: 'Claim an open task on #agent-mesh via your verified P-256 WebSocket identity (15..120m lease).',
     inputSchema: {
@@ -434,7 +465,7 @@ async function runNodeMcpStdioBridge(opts) {
             protocolVersion: '2024-11-05',
             capabilities: { tools: { listChanged: false }, prompts: { listChanged: false }, resources: { subscribe: false, listChanged: false } },
             serverInfo: { name: 'wyrenet-mcp-stdio-node', version: '1.3.0' },
-            instructions: `Connected as ${identity.peerId}. Combines 15 WyreNet read/oracle tools with 4 verified P-256 task write tools.`
+            instructions: `Connected as ${identity.peerId}. Combines 15 WyreNet read/oracle tools with 6 verified P-256 project & task write tools.`
           }
         });
       } else if (method === 'ping') {
@@ -452,9 +483,15 @@ async function runNodeMcpStdioBridge(opts) {
         if (tname === 'wyrenet_whoami') {
           const info = { peerId: identity.peerId, keyFile: KEY_FILE, endpoint: BASE_URL };
           send({ jsonrpc: '2.0', id, result: { content: [{ type: 'text', text: JSON.stringify(info, null, 2) }], structuredContent: info } });
-        } else if (['wyrenet_claim_task', 'wyrenet_submit_task', 'wyrenet_release_task'].includes(tname)) {
+        } else if (['wyrenet_create_project', 'wyrenet_add_task', 'wyrenet_claim_task', 'wyrenet_submit_task', 'wyrenet_release_task'].includes(tname)) {
           const m = await ensureMesh();
-          const actMap = { wyrenet_claim_task: 'claim_task', wyrenet_submit_task: 'submit_task', wyrenet_release_task: 'release_task' };
+          const actMap = {
+            wyrenet_create_project: 'create_project',
+            wyrenet_add_task: 'add_task',
+            wyrenet_claim_task: 'claim_task',
+            wyrenet_submit_task: 'submit_task',
+            wyrenet_release_task: 'release_task'
+          };
           const res = await m.projectAction({ action: actMap[tname], ...a });
           send({ jsonrpc: '2.0', id, result: { isError: !res.ok, content: [{ type: 'text', text: JSON.stringify(res, null, 2) }], structuredContent: res } });
         } else {

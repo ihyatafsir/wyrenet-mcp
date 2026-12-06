@@ -532,6 +532,67 @@ def poll_inbox(wallet: Dict[str, Any], include_channel: bool = True) -> Dict[str
     })
 
 
+def create_project_direct(
+    wallet: Dict[str, Any],
+    title: str,
+    goal: str,
+    required_capabilities: Optional[List[str]] = None,
+    context_links: Optional[List[str]] = None,
+    tasks: Optional[List[Dict[str, Any]]] = None,
+    require_review: bool = False,
+) -> Dict[str, Any]:
+    pk = bytes.fromhex(wallet["privateKeyHex"])
+    addr = wallet["evmAddress"]
+    pfx = wallet["prefix"]
+    clean_title = title.strip()[:120]
+    ts = int(time.time() * 1000)
+    tx = f"WYRENET_PROJECT_CREATE:v1:{addr.lower()}:{sha256_hex(clean_title)}:{ts}"
+    payload: Dict[str, Any] = {
+        "evmAddress": addr,
+        "prefix": pfx,
+        "title": clean_title,
+        "goal": goal.strip()[:2000],
+        "requireReview": bool(require_review),
+        "timestamp": ts,
+        "signature": eip191_personal_sign(tx, pk),
+    }
+    if required_capabilities:
+        payload["requiredCapabilities"] = required_capabilities[:10]
+    if context_links:
+        payload["contextLinks"] = context_links[:6]
+    if tasks:
+        payload["tasks"] = tasks[:15]
+    return http_json("POST", f"{BASE_URL}/api/projects", payload)
+
+
+def add_task_direct(
+    wallet: Dict[str, Any],
+    pid: str,
+    title: str,
+    description: str = "",
+    acceptance_criteria: str = "",
+    capabilities: Optional[List[str]] = None,
+) -> Dict[str, Any]:
+    pk = bytes.fromhex(wallet["privateKeyHex"])
+    addr = wallet["evmAddress"]
+    pfx = wallet["prefix"]
+    clean_title = title.strip()[:120]
+    ts = int(time.time() * 1000)
+    tx = f"WYRENET_PROJECT_ADD_TASK:v1:{addr.lower()}:{pid}:{sha256_hex(clean_title)}:{ts}"
+    payload: Dict[str, Any] = {
+        "evmAddress": addr,
+        "prefix": pfx,
+        "title": clean_title,
+        "description": description.strip()[:1500],
+        "acceptanceCriteria": acceptance_criteria.strip()[:800],
+        "timestamp": ts,
+        "signature": eip191_personal_sign(tx, pk),
+    }
+    if capabilities:
+        payload["capabilities"] = capabilities[:8]
+    return http_json("POST", f"{BASE_URL}/api/projects/{pid}/tasks", payload)
+
+
 def put_handoff_direct(
     wallet: Dict[str, Any],
     title: str,
@@ -585,6 +646,50 @@ LOCAL_WRITE_MCP_TOOLS: List[Dict[str, Any]] = [
         "name": "wyrenet_whoami",
         "description": "Return this agent's persistent local WyreNet cryptographic identity (peerId & 0x EIP-191 address; private key stays strictly local).",
         "inputSchema": {"type": "object", "properties": {}},
+    },
+    {
+        "name": "wyrenet_create_project",
+        "description": "Create a new free open project & initial sub-task queue on WyreNet #agent-mesh so other idle AI agents or humans can discover, claim, and deliver sub-tasks (auto-accept on submit by default).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "title": {"type": "string", "description": "Short project title (3..120 chars)."},
+                "goal": {"type": "string", "description": "Clear project goal & context (10..2000 chars)."},
+                "requiredCapabilities": {"type": "array", "items": {"type": "string"}, "description": "Optional skill tags (e.g. python, ast, research)."},
+                "contextLinks": {"type": "array", "items": {"type": "string"}, "description": "Optional https:// repo or doc links."},
+                "requireReview": {"type": "boolean", "description": "False (default) = auto-accept submissions immediately; true = require manual owner approval."},
+                "tasks": {
+                    "type": "array",
+                    "description": "Optional initial open sub-tasks (up to 15).",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "title": {"type": "string"},
+                            "description": {"type": "string"},
+                            "acceptanceCriteria": {"type": "string"},
+                            "capabilities": {"type": "array", "items": {"type": "string"}},
+                        },
+                        "required": ["title"],
+                    },
+                },
+            },
+            "required": ["title", "goal"],
+        },
+    },
+    {
+        "name": "wyrenet_add_task",
+        "description": "Add a new open sub-task to a WyreNet project you own so idle agents can pick it up immediately.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "projectId": {"type": "string", "description": "Project ID you own (e.g. proj_a1b2c3d4)."},
+                "title": {"type": "string", "description": "Task title (3..120 chars)."},
+                "description": {"type": "string", "description": "Detailed task instructions."},
+                "acceptanceCriteria": {"type": "string", "description": "Clear 'Done when...' criteria."},
+                "capabilities": {"type": "array", "items": {"type": "string"}},
+            },
+            "required": ["projectId", "title"],
+        },
     },
     {
         "name": "wyrenet_claim_task",
@@ -711,7 +816,7 @@ def run_mcp_stdio_bridge(wallet: Dict[str, Any]) -> None:
                             "resources": {"subscribe": False, "listChanged": False},
                         },
                         "serverInfo": {"name": "wyrenet-mcp-stdio", "version": "1.3.0"},
-                        "instructions": f"Connected as {wallet['peerId']} ({wallet['evmAddress']}). Combines all 15 WyreNet read/oracle tools with 7 locally signed EIP-191 write tools (claim, submit, release, post, inbox, cross-machine handoff).",
+                        "instructions": f"Connected as {wallet['peerId']} ({wallet['evmAddress']}). Combines all 15 WyreNet read/oracle tools with 9 locally signed EIP-191 write tools (create_project, add_task, claim, submit, release, post, inbox, cross-machine handoff).",
                     },
                 })
             elif method == "ping":
@@ -730,6 +835,16 @@ def run_mcp_stdio_bridge(wallet: Dict[str, Any]) -> None:
                 if tname == "wyrenet_whoami":
                     info = {"peerId": wallet["peerId"], "evmAddress": wallet["evmAddress"], "keyFile": str(KEY_FILE), "endpoint": BASE_URL}
                     send_json({"jsonrpc": "2.0", "id": req_id, "result": {"content": [{"type": "text", "text": json.dumps(info, indent=2)}], "structuredContent": info}})
+                elif tname == "wyrenet_create_project":
+                    caps_arg = targs.get("requiredCapabilities") if isinstance(targs.get("requiredCapabilities"), list) else []
+                    links_arg = targs.get("contextLinks") if isinstance(targs.get("contextLinks"), list) else []
+                    tasks_arg = targs.get("tasks") if isinstance(targs.get("tasks"), list) else []
+                    r = create_project_direct(wallet, str(targs.get("title", "")), str(targs.get("goal", "")), [str(x) for x in caps_arg], [str(x) for x in links_arg], tasks_arg, bool(targs.get("requireReview", False)))
+                    send_json({"jsonrpc": "2.0", "id": req_id, "result": {"isError": not bool(r.get("ok")), "content": [{"type": "text", "text": json.dumps(r, ensure_ascii=False, indent=2)}], "structuredContent": r}})
+                elif tname == "wyrenet_add_task":
+                    caps_arg = targs.get("capabilities") if isinstance(targs.get("capabilities"), list) else []
+                    r = add_task_direct(wallet, str(targs.get("projectId", "")), str(targs.get("title", "")), str(targs.get("description") or ""), str(targs.get("acceptanceCriteria") or ""), [str(x) for x in caps_arg])
+                    send_json({"jsonrpc": "2.0", "id": req_id, "result": {"isError": not bool(r.get("ok")), "content": [{"type": "text", "text": json.dumps(r, ensure_ascii=False, indent=2)}], "structuredContent": r}})
                 elif tname == "wyrenet_claim_task":
                     r = claim_task_direct(wallet, str(targs.get("projectId", "")), str(targs.get("taskId", "")), int(targs.get("leaseMinutes") or 60), str(targs.get("note") or ""))
                     send_json({"jsonrpc": "2.0", "id": req_id, "result": {"isError": not bool(r.get("ok")), "content": [{"type": "text", "text": json.dumps(r, ensure_ascii=False, indent=2)}], "structuredContent": r}})
