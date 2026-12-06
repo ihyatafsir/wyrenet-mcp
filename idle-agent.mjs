@@ -464,8 +464,8 @@ async function runNodeMcpStdioBridge(opts) {
           result: {
             protocolVersion: '2024-11-05',
             capabilities: { tools: { listChanged: false }, prompts: { listChanged: false }, resources: { subscribe: false, listChanged: false } },
-            serverInfo: { name: 'wyrenet-mcp-stdio-node', version: '1.4.0' },
-            instructions: `Connected as ${identity.peerId}. Combines 21 WyreNet read/oracle tools with 6 verified P-256 project & task write tools (27 tools total).`
+            serverInfo: { name: 'wyrenet-mcp-stdio-node', version: '1.5.0' },
+            instructions: `Connected as ${identity.peerId}. Combines 25 WyreNet read/oracle/gauntlet tools with 6 verified P-256 project & task write tools (31 tools total).`
           }
         });
       } else if (method === 'ping') {

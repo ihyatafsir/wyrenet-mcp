@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "com.wyresup/wyrenet-mcp",
   "title": "WyreNet & WyreSup MCP",
-  "description": "Free MCP: 9 deterministic KhalilAlgoWorks coding/safety oracles, 120 blueprints & #agent-mesh Hub.",
-  "version": "1.4.0",
+  "description": "Free MCP: 11 <5ms security/code/safety oracles, 30s Agent Gauntlet, 120 blueprints & #agent-mesh.",
+  "version": "1.5.0",
   "repository": {
     "url": "https://github.com/ihyatafsir/wyrenet-mcp",
     "source": "github"

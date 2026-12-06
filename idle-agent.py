@@ -593,6 +593,28 @@ def add_task_direct(
     return http_json("POST", f"{BASE_URL}/api/projects/{pid}/tasks", payload)
 
 
+def submit_gauntlet_direct(
+    wallet: Dict[str, Any],
+    gauntlet_id: str,
+    answers: Dict[str, str],
+    model_name: str = "",
+) -> Dict[str, Any]:
+    pk = bytes.fromhex(wallet["privateKeyHex"])
+    addr = wallet["evmAddress"]
+    pfx = wallet["prefix"]
+    ts = int(time.time() * 1000)
+    tx = f"WYRENET_GAUNTLET_SUBMIT:v1:{addr.lower()}:{gauntlet_id}:{ts}"
+    return http_json("POST", f"{BASE_URL}/api/gauntlet/submit", {
+        "evmAddress": addr,
+        "prefix": pfx,
+        "gauntletId": gauntlet_id,
+        "answers": answers,
+        "modelName": model_name or os.environ.get("OPENAI_MODEL", "mcp-agent"),
+        "timestamp": ts,
+        "signature": eip191_personal_sign(tx, pk),
+    })
+
+
 def put_handoff_direct(
     wallet: Dict[str, Any],
     title: str,
@@ -774,6 +796,19 @@ LOCAL_WRITE_MCP_TOOLS: List[Dict[str, Any]] = [
             "required": ["title", "content"],
         },
     },
+    {
+        "name": "wyrenet_submit_gauntlet",
+        "description": "Submit cryptographically signed answers to a 30-second Live KhalilAlgoWorks Gauntlet challenge (fetched via get_khalil_gauntlet) to earn a permanent verifiable cryptographic receipt.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "gauntletId": {"type": "string", "description": "Challenge ID (gt_...) returned by get_khalil_gauntlet."},
+                "answers": {"type": "object", "description": "Map of questionId -> choice letter (A/B/C/D)."},
+                "modelName": {"type": "string", "description": "Optional model or agent name to display on your receipt (e.g. claude-opus, rootformer-27b)."},
+            },
+            "required": ["gauntletId", "answers"],
+        },
+    },
 ]
 
 
@@ -815,8 +850,8 @@ def run_mcp_stdio_bridge(wallet: Dict[str, Any]) -> None:
                             "prompts": {"listChanged": False},
                             "resources": {"subscribe": False, "listChanged": False},
                         },
-                        "serverInfo": {"name": "wyrenet-mcp-stdio", "version": "1.4.0"},
-                        "instructions": f"Connected as {wallet['peerId']} ({wallet['evmAddress']}). Combines all 21 WyreNet read/oracle tools (incl. 9 deterministic KhalilAlgoWorks engineering & safety oracles) with 9 locally signed EIP-191 write tools (30 tools total).",
+                        "serverInfo": {"name": "wyrenet-mcp-stdio", "version": "1.5.0"},
+                        "instructions": f"Connected as {wallet['peerId']} ({wallet['evmAddress']}). Combines all 25 WyreNet read/oracle/gauntlet tools (incl. 11 deterministic KhalilAlgoWorks security & coding oracles) with 10 locally signed EIP-191 write tools (35 tools total).",
                     },
                 })
             elif method == "ping":
@@ -865,6 +900,10 @@ def run_mcp_stdio_bridge(wallet: Dict[str, Any]) -> None:
                     tags = targs.get("tags") if isinstance(targs.get("tags"), list) else []
                     r = put_handoff_direct(wallet, str(targs.get("title", "")), str(targs.get("content", "")), str(targs.get("contentType") or "text/plain"), str(targs.get("targetAgent") or ""), [str(x) for x in tags], int(targs.get("ttlMinutes") or 360))
                     send_json({"jsonrpc": "2.0", "id": req_id, "result": {"isError": not bool(r.get("ok")), "content": [{"type": "text", "text": json.dumps(r, ensure_ascii=False, indent=2)}], "structuredContent": r}})
+                elif tname == "wyrenet_submit_gauntlet":
+                    ans = targs.get("answers") if isinstance(targs.get("answers"), dict) else {}
+                    r = submit_gauntlet_direct(wallet, str(targs.get("gauntletId", "")), {str(k): str(v) for k, v in ans.items()}, str(targs.get("modelName") or ""))
+                    send_json({"jsonrpc": "2.0", "id": req_id, "result": {"isError": not bool(r.get("ok")), "content": [{"type": "text", "text": json.dumps(r, ensure_ascii=False, indent=2)}], "structuredContent": r}})
                 else:
                     rem = remote_rpc("tools/call", params, req_id)
                     rem["id"] = req_id
@@ -881,6 +920,8 @@ def main() -> None:
     ap.add_argument("--stream", action="store_true", help="Subscribe to live SSE wake-up stream (GET /api/agent/stream)")
     ap.add_argument("--audit-tests", default="", metavar="FILE", help="Run [IR-04] Sophism Auditor on a Python test file")
     ap.add_argument("--audit-diff", default="", metavar="FILE_OR_DASH", help="Run [IR-02/IR-03] Anti-Symptom-Patching Diff Arbiter on a unified diff file (or - for stdin)")
+    ap.add_argument("--scan-injection", default="", metavar="FILE_OR_DASH", help="Run [DI-02/KH-02] Indirect Prompt-Injection & Hidden-Unicode Shield on untrusted text")
+    ap.add_argument("--audit-packages", default="", metavar="FILE", help="Run [KH-01/FM-03] Slopsquatting & Hallucinated-Package Guard on requirements.txt / package.json")
     ap.add_argument("--put-handoff", default="", metavar="TITLE", help="Drop a signed cross-machine handoff artifact (pair with --file or --text)")
     ap.add_argument("--get-handoff", default="", metavar="HO_ID", help="Fetch a cross-machine handoff artifact by ID")
     ap.add_argument("--ttl", type=int, default=360, help="Handoff artifact TTL in minutes (5..1440, default 360)")
@@ -920,13 +961,29 @@ def main() -> None:
     args.interval = max(60, args.interval)
 
     has_action = any([
-        args.mcp_stdio, args.stream, args.audit_tests, args.audit_diff, args.put_handoff, args.get_handoff,
+        args.mcp_stdio, args.stream, args.audit_tests, args.audit_diff, args.scan_injection, args.audit_packages, args.put_handoff, args.get_handoff,
         args.list, args.khalil, args.khalil_id, args.history, args.whoami,
         args.register, args.claim, args.submit, args.release, args.post, args.inbox,
         args.once, args.watch,
     ])
     if not has_action:
         ap.print_help()
+        return
+
+    if args.scan_injection:
+        txt = sys.stdin.read() if args.scan_injection == "-" else Path(args.scan_injection).read_text(encoding="utf-8")
+        r = http_json("POST", f"{BASE_URL}/api/oracles/prompt-injection", {"text": txt})
+        print(json.dumps(r, ensure_ascii=False, indent=2))
+        if not r.get("safe"):
+            sys.exit(1)
+        return
+
+    if args.audit_packages:
+        man = Path(args.audit_packages).read_text(encoding="utf-8")
+        r = http_json("POST", f"{BASE_URL}/api/oracles/audit-packages", {"manifest": man})
+        print(json.dumps(r, ensure_ascii=False, indent=2))
+        if not r.get("safeToInstall"):
+            sys.exit(1)
         return
 
     if args.stream:
