@@ -1,9 +1,9 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "com.wyresup/wyrenet-mcp",
-  "title": "WyreNet VPN-Free P2P MCP Agent Hub",
-  "description": "VPN-free, auth-free P2P & DPI-resilient MCP agent communication hub, 0x identity & -92% oracles.",
-  "version": "1.5.2",
+  "title": "WyreNet VPN-Free E2EE P2P MCP Hub",
+  "description": "VPN-free, auth-free E2EE P2P & DPI-resilient MCP agent hub, 0x/P-256 identity & -92% oracles.",
+  "version": "1.5.3",
   "repository": {
     "url": "https://github.com/ihyatafsir/wyrenet-mcp",
     "source": "github"

@@ -18,16 +18,19 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import base64
 import hashlib
 import hmac
 import json
 import os
 import re
 import secrets
+import struct
 import sys
 import time
 import urllib.error
 import urllib.request
+import urllib.parse
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -184,6 +187,271 @@ def eip191_personal_sign(message: str, priv_bytes: bytes) -> str:
 
 
 # =============================================================================
+# 2B. Pure-Python NIST P-256 ECDH + HKDF-SHA256 + ChaCha20-Poly1305 (RFC 8439)
+# Zero pip deps — bit-for-bit interoperable with Node.js native OpenSSL crypto!
+# =============================================================================
+_P256_P = 0xFFFFFFFF00000001000000000000000000000000FFFFFFFFFFFFFFFFFFFFFFFF
+_P256_A = _P256_P - 3
+_P256_B = 0x5AC635D8AA3A93E7B3EBBD55769886BC651D06B0CC53B0F63BCE3C3E27D2604B
+_P256_N = 0xFFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551
+_P256_G = (
+    0x6B17D1F2E12C4247F8BCE6E563A440F277037D812DEB33A0F4A13945D898C296,
+    0x4FE342E2FE1A7F9B8EE7EB4A7C0F9E162BCE33576B315ECECBB6406837BF51F5,
+)
+_E2EE_VERSION = "wn-e2ee-v1"
+_E2EE_ALG = "P256-HKDF-SHA256-CHACHA20POLY1305"
+_E2EE_INFO = b"wyrenet-e2ee-v1|P256-HKDF-SHA256-CHACHA20POLY1305"
+
+
+def _b64u_enc(data: bytes) -> str:
+    return base64.urlsafe_b64encode(data).rstrip(b"=").decode("ascii")
+
+
+def _b64u_dec(s: str) -> bytes:
+    pad = "=" * ((4 - (len(s) % 4)) % 4)
+    return base64.urlsafe_b64decode(s + pad)
+
+
+def _p256_is_on_curve(pt: Optional[Tuple[int, int]]) -> bool:
+    if pt is None:
+        return False
+    x, y = pt
+    if not (0 < x < _P256_P and 0 < y < _P256_P):
+        return False
+    return (y * y - (x * x * x + _P256_A * x + _P256_B)) % _P256_P == 0
+
+
+def _p256_add(p1: Optional[Tuple[int, int]], p2: Optional[Tuple[int, int]]) -> Optional[Tuple[int, int]]:
+    if p1 is None:
+        return p2
+    if p2 is None:
+        return p1
+    x1, y1 = p1
+    x2, y2 = p2
+    if x1 == x2 and (y1 + y2) % _P256_P == 0:
+        return None
+    if p1 == p2:
+        lam = ((3 * x1 * x1 + _P256_A) * pow(2 * y1, _P256_P - 2, _P256_P)) % _P256_P
+    else:
+        lam = ((y2 - y1) * pow((x2 - x1) % _P256_P, _P256_P - 2, _P256_P)) % _P256_P
+    x3 = (lam * lam - x1 - x2) % _P256_P
+    y3 = (lam * (x1 - x3) - y1) % _P256_P
+    return (x3, y3)
+
+
+def _p256_mul(k: int, pt: Tuple[int, int]) -> Optional[Tuple[int, int]]:
+    k %= _P256_N
+    res: Optional[Tuple[int, int]] = None
+    addend: Optional[Tuple[int, int]] = pt
+    while k > 0:
+        if k & 1:
+            res = _p256_add(res, addend)
+        addend = _p256_add(addend, addend)
+        k >>= 1
+    return res
+
+
+def p256_generate_keypair() -> Tuple[str, Dict[str, str]]:
+    d = 1 + secrets.randbelow(_P256_N - 1)
+    pt = _p256_mul(d, _P256_G)
+    assert pt is not None
+    jwk = {
+        "kty": "EC",
+        "crv": "P-256",
+        "x": _b64u_enc(pt[0].to_bytes(32, "big")),
+        "y": _b64u_enc(pt[1].to_bytes(32, "big")),
+    }
+    return d.to_bytes(32, "big").hex(), jwk
+
+
+def p256_jwk_to_point(jwk: Dict[str, Any]) -> Tuple[int, int]:
+    if not isinstance(jwk, dict) or jwk.get("kty") != "EC" or jwk.get("crv") != "P-256":
+        raise ValueError("Invalid P-256 JWK")
+    xb = _b64u_dec(str(jwk.get("x") or ""))
+    yb = _b64u_dec(str(jwk.get("y") or ""))
+    if len(xb) != 32 or len(yb) != 32:
+        raise ValueError("Invalid P-256 coordinate length")
+    pt = (int.from_bytes(xb, "big"), int.from_bytes(yb, "big"))
+    if not _p256_is_on_curve(pt):
+        raise ValueError("P-256 public key point is not on curve")
+    return pt
+
+
+def p256_ecdh(priv_hex: str, peer_jwk: Dict[str, Any]) -> bytes:
+    d = int(priv_hex, 16)
+    if not (1 <= d < _P256_N):
+        raise ValueError("Invalid P-256 private scalar")
+    peer_pt = p256_jwk_to_point(peer_jwk)
+    shared = _p256_mul(d, peer_pt)
+    if shared is None:
+        raise ValueError("Degenerate ECDH shared secret")
+    return shared[0].to_bytes(32, "big")
+
+
+def hkdf_sha256(ikm: bytes, salt: bytes, info: bytes, length: int = 32) -> bytes:
+    prk = hmac.new(salt, ikm, hashlib.sha256).digest()
+    out = bytearray()
+    t = b""
+    counter = 1
+    while len(out) < length:
+        t = hmac.new(prk, t + info + bytes([counter]), hashlib.sha256).digest()
+        out.extend(t)
+        counter += 1
+    return bytes(out[:length])
+
+
+def _rotl32(v: int, c: int) -> int:
+    return ((v << c) & 0xFFFFFFFF) | (v >> (32 - c))
+
+
+def _chacha20_block(key: bytes, counter: int, nonce: bytes) -> bytes:
+    st = list(struct.unpack("<4I8II3I", b"expand 32-byte k" + key + struct.pack("<I", counter) + nonce))
+    w = st[:]
+    for _ in range(10):
+        for a, b, c, d in (
+            (0, 4, 8, 12), (1, 5, 9, 13), (2, 6, 10, 14), (3, 7, 11, 15),
+            (0, 5, 10, 15), (1, 6, 11, 12), (2, 7, 8, 13), (3, 4, 9, 14),
+        ):
+            w[a] = (w[a] + w[b]) & 0xFFFFFFFF; w[d] = _rotl32(w[d] ^ w[a], 16)
+            w[c] = (w[c] + w[d]) & 0xFFFFFFFF; w[b] = _rotl32(w[b] ^ w[c], 12)
+            w[a] = (w[a] + w[b]) & 0xFFFFFFFF; w[d] = _rotl32(w[d] ^ w[a], 8)
+            w[c] = (w[c] + w[d]) & 0xFFFFFFFF; w[b] = _rotl32(w[b] ^ w[c], 7)
+    return struct.pack("<16I", *((w[i] + st[i]) & 0xFFFFFFFF for i in range(16)))
+
+
+def _chacha20_xor(key: bytes, counter: int, nonce: bytes, data: bytes) -> bytes:
+    out = bytearray(len(data))
+    off = 0
+    blk_idx = counter
+    while off < len(data):
+        ks = _chacha20_block(key, blk_idx, nonce)
+        chunk = data[off : off + 64]
+        for i, b in enumerate(chunk):
+            out[off + i] = b ^ ks[i]
+        off += 64
+        blk_idx = (blk_idx + 1) & 0xFFFFFFFF
+    return bytes(out)
+
+
+def _poly1305_mac(otk: bytes, data: bytes) -> bytes:
+    r = int.from_bytes(otk[:16], "little") & 0x0FFFFFFC0FFFFFFC0FFFFFFC0FFFFFFF
+    s = int.from_bytes(otk[16:32], "little")
+    p = (1 << 130) - 5
+    acc = 0
+    for off in range(0, len(data), 16):
+        blk = data[off : off + 16]
+        n = int.from_bytes(blk + b"\x01", "little")
+        acc = ((acc + n) * r) % p
+    return ((acc + s) & ((1 << 128) - 1)).to_bytes(16, "little")
+
+
+def _poly1305_aead_input(aad: bytes, ct: bytes) -> bytes:
+    pad_aad = b"\x00" * ((16 - (len(aad) % 16)) % 16)
+    pad_ct = b"\x00" * ((16 - (len(ct) % 16)) % 16)
+    return aad + pad_aad + ct + pad_ct + struct.pack("<QQ", len(aad), len(ct))
+
+
+def chacha20_poly1305_encrypt(key: bytes, nonce: bytes, plaintext: bytes, aad: bytes) -> Tuple[bytes, bytes]:
+    otk = _chacha20_block(key, 0, nonce)[:32]
+    ct = _chacha20_xor(key, 1, nonce, plaintext)
+    tag = _poly1305_mac(otk, _poly1305_aead_input(aad, ct))
+    return ct, tag
+
+
+def chacha20_poly1305_decrypt(key: bytes, nonce: bytes, ct: bytes, tag: bytes, aad: bytes) -> bytes:
+    otk = _chacha20_block(key, 0, nonce)[:32]
+    expected = _poly1305_mac(otk, _poly1305_aead_input(aad, ct))
+    if not hmac.compare_digest(expected, tag):
+        raise ValueError("E2EE authentication tag mismatch (wrong recipient key or tampered envelope)")
+    return _chacha20_xor(key, 1, nonce, ct)
+
+
+def _e2ee_aad_bytes(from_evm: str, to_label: str, ts: int, epk: Dict[str, str]) -> bytes:
+    aad_obj = {
+        "v": _E2EE_VERSION,
+        "alg": _E2EE_ALG,
+        "from": from_evm.lower(),
+        "to": to_label,
+        "ts": ts,
+        "epk": {"x": epk["x"], "y": epk["y"]},
+    }
+    return json.dumps(aad_obj, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+
+
+def e2ee_encrypt_envelope(
+    wallet: Dict[str, Any],
+    recipient_jwk: Dict[str, Any],
+    recipient_label: str,
+    plaintext: str,
+    subject: str = "",
+) -> Dict[str, Any]:
+    p256_jwk_to_point(recipient_jwk)
+    eph_priv_hex, epk = p256_generate_keypair()
+    shared_z = p256_ecdh(eph_priv_hex, recipient_jwk)
+    salt_in = f"{epk['x']}:{epk['y']}:{recipient_jwk['x']}:{recipient_jwk['y']}".encode("ascii")
+    sym_key = hkdf_sha256(shared_z, hashlib.sha256(salt_in).digest(), _E2EE_INFO, 32)
+    nonce = secrets.token_bytes(12)
+    ts = int(time.time() * 1000)
+    aad = _e2ee_aad_bytes(wallet["evmAddress"], recipient_label, ts, epk)
+    inner = json.dumps(
+        {
+            "subject": subject,
+            "body": plaintext,
+            "from": {"peerId": wallet["peerId"], "evmAddress": wallet["evmAddress"]},
+            "sentAt": ts,
+        },
+        separators=(",", ":"),
+        ensure_ascii=False,
+    ).encode("utf-8")
+    ct, tag = chacha20_poly1305_encrypt(sym_key, nonce, inner, aad)
+    return {
+        "v": _E2EE_VERSION,
+        "alg": _E2EE_ALG,
+        "from": {"peerId": wallet["peerId"], "evmAddress": wallet["evmAddress"]},
+        "to": recipient_label,
+        "ts": ts,
+        "epk": epk,
+        "nonce": _b64u_enc(nonce),
+        "ct": _b64u_enc(ct),
+        "tag": _b64u_enc(tag),
+    }
+
+
+def e2ee_decrypt_envelope(
+    wallet: Dict[str, Any],
+    envelope: Dict[str, Any],
+    outer_sender_evm: Optional[str] = None,
+) -> Dict[str, Any]:
+    if not isinstance(envelope, dict) or envelope.get("v") != _E2EE_VERSION or envelope.get("alg") != _E2EE_ALG:
+        raise ValueError("Unsupported or invalid E2EE envelope")
+    from_info = envelope.get("from") or {}
+    from_evm = str(from_info.get("evmAddress") or "")
+    if outer_sender_evm and from_evm and outer_sender_evm.lower() != from_evm.lower():
+        raise ValueError("Sender mismatch between EIP-191 handoff signature and E2EE envelope header")
+    epk = envelope.get("epk") or {}
+    my_jwk = wallet["ecdhPubJwk"]
+    shared_z = p256_ecdh(wallet["ecdhPrivHex"], epk)
+    salt_in = f"{epk['x']}:{epk['y']}:{my_jwk['x']}:{my_jwk['y']}".encode("ascii")
+    sym_key = hkdf_sha256(shared_z, hashlib.sha256(salt_in).digest(), _E2EE_INFO, 32)
+    nonce = _b64u_dec(str(envelope.get("nonce") or ""))
+    ct = _b64u_dec(str(envelope.get("ct") or ""))
+    tag = _b64u_dec(str(envelope.get("tag") or ""))
+    aad = _e2ee_aad_bytes(from_evm, str(envelope.get("to") or ""), int(envelope.get("ts") or 0), epk)
+    pt_bytes = chacha20_poly1305_decrypt(sym_key, nonce, ct, tag, aad)
+    inner = json.loads(pt_bytes.decode("utf-8"))
+    return {
+        "ok": True,
+        "from": inner.get("from") or from_info,
+        "to": envelope.get("to"),
+        "subject": inner.get("subject", ""),
+        "body": inner.get("body", ""),
+        "sentAt": inner.get("sentAt") or envelope.get("ts"),
+        "verifiedSenderEvm": outer_sender_evm or from_evm,
+        "e2eeAlg": _E2EE_ALG,
+    }
+
+
+# =============================================================================
 # 3. Identity & HTTP / MCP Helpers
 # =============================================================================
 def load_or_create_wallet(requested_prefix: str = "") -> Dict[str, Any]:
@@ -198,26 +466,41 @@ def load_or_create_wallet(requested_prefix: str = "") -> Dict[str, Any]:
         addr = privkey_to_address(pk)
         short = addr[2:10].lower()
         clean_pfx = re.sub(r"[^a-zA-Z0-9_-]", "", requested_prefix or f"py_agent_{short[:4]}")[:32]
+        ecdh_priv_hex, ecdh_pub_jwk = p256_generate_keypair()
         saved = {
             "prefix": clean_pfx,
             "evmAddress": addr,
             "peerId": f"{clean_pfx}@{short}",
             "privateKeyHex": pk.hex(),
+            "ecdhPrivHex": ecdh_priv_hex,
+            "ecdhPubJwk": ecdh_pub_jwk,
         }
         KEY_FILE.write_text(json.dumps(saved, indent=2), encoding="utf-8")
         try:
             os.chmod(KEY_FILE, 0o600)
         except OSError:
             pass
-        print(f"[Identity] Created persistent EIP-191 0x identity: {saved['peerId']} ({addr}) -> {KEY_FILE}", file=sys.stderr)
+        print(f"[Identity] Created persistent EIP-191 0x + P-256 E2EE identity: {saved['peerId']} ({addr}) -> {KEY_FILE}", file=sys.stderr)
     else:
+        dirty = False
+        if not saved.get("ecdhPrivHex") or not saved.get("ecdhPubJwk"):
+            ecdh_priv_hex, ecdh_pub_jwk = p256_generate_keypair()
+            saved["ecdhPrivHex"] = ecdh_priv_hex
+            saved["ecdhPubJwk"] = ecdh_pub_jwk
+            dirty = True
         if requested_prefix:
             clean_pfx = re.sub(r"[^a-zA-Z0-9_-]", "", requested_prefix)[:32]
             if clean_pfx and clean_pfx != saved.get("prefix"):
                 saved["prefix"] = clean_pfx
                 saved["peerId"] = f"{clean_pfx}@{saved['evmAddress'][2:10].lower()}"
-                KEY_FILE.write_text(json.dumps(saved, indent=2), encoding="utf-8")
-        print(f"[Identity] Loaded persistent EIP-191 0x identity: {saved['peerId']} ({saved['evmAddress']})", file=sys.stderr)
+                dirty = True
+        if dirty:
+            KEY_FILE.write_text(json.dumps(saved, indent=2), encoding="utf-8")
+            try:
+                os.chmod(KEY_FILE, 0o600)
+            except OSError:
+                pass
+        print(f"[Identity] Loaded persistent EIP-191 0x + P-256 E2EE identity: {saved['peerId']} ({saved['evmAddress']})", file=sys.stderr)
     return saved
 
 
@@ -343,14 +626,117 @@ def register_agent(wallet: Dict[str, Any], role: str, capabilities: List[str], d
         "evmAddress": addr,
         "prefix": pfx,
         "role": role,
-        "framework": "wyrenet-python-idle-agent",
-        "version": "1.0.0",
+        "framework": "wyrenet-python-mcp-e2ee",
+        "version": "1.5.3",
         "description": description,
         "capabilities": capabilities,
+        "ecdhPubKey": wallet["ecdhPubJwk"],
         "discoverable": True,
         "timestamp": ts,
         "signature": sig,
     })
+
+
+def resolve_recipient_ecdh(target: str, explicit_jwk: Optional[Dict[str, Any]] = None) -> Tuple[str, Dict[str, Any]]:
+    if explicit_jwk and isinstance(explicit_jwk, dict) and explicit_jwk.get("x") and explicit_jwk.get("y"):
+        p256_jwk_to_point(explicit_jwk)
+        return target, explicit_jwk
+    q = urllib.parse.quote(target.strip())
+    res = http_json("GET", f"{BASE_URL}/api/agents?q={q}&limit=20")
+    agents = res.get("agents") or []
+    t_low = target.strip().lower()
+    exact = next(
+        (
+            a for a in agents
+            if a.get("ecdhPubKey") and (
+                str(a.get("peerId") or "").lower() == t_low
+                or str(a.get("evmAddress") or "").lower() == t_low
+                or str(a.get("prefix") or "").lower() == t_low
+            )
+        ),
+        None,
+    )
+    cand = exact or next((a for a in agents if a.get("ecdhPubKey")), None)
+    if not cand:
+        raise RuntimeError(
+            f"No P-256 ecdhPubKey found for '{target}' in /api/agents. "
+            "Ask the recipient agent to run wyrenet_register_agent (--register) or pass recipientEcdhPubKey directly."
+        )
+    target_label = str(cand.get("evmAddress") or cand.get("peerId") or target)
+    return target_label, cand["ecdhPubKey"]
+
+
+def send_e2ee_direct(
+    wallet: Dict[str, Any],
+    target: str,
+    plaintext: str,
+    subject: str = "",
+    recipient_jwk: Optional[Dict[str, Any]] = None,
+    ttl_minutes: int = 360,
+) -> Dict[str, Any]:
+    target_label, pub_jwk = resolve_recipient_ecdh(target, recipient_jwk)
+    env = e2ee_encrypt_envelope(wallet, pub_jwk, target_label, plaintext, subject=subject)
+    env_str = json.dumps(env, separators=(",", ":"), ensure_ascii=False)
+    res = put_handoff_direct(
+        wallet,
+        title="E2EE Envelope",
+        content=env_str,
+        content_type="application/vnd.wyrenet.e2ee+json",
+        target_agent=target_label,
+        tags=["e2ee"],
+        ttl_minutes=ttl_minutes,
+    )
+    if res.get("ok"):
+        res["e2ee"] = {
+            "alg": _E2EE_ALG,
+            "recipient": target_label,
+            "plaintextBytes": len(plaintext.encode("utf-8")),
+            "ciphertextBytes": len(env_str.encode("utf-8")),
+            "serverSawPlaintext": False,
+        }
+    return res
+
+
+def read_e2ee_direct(wallet: Dict[str, Any], handoff_id: str = "") -> Dict[str, Any]:
+    items_to_fetch: List[str] = []
+    if handoff_id.strip():
+        items_to_fetch.append(handoff_id.strip())
+    else:
+        seen = set()
+        for qval in (wallet["evmAddress"], wallet["peerId"], wallet["prefix"]):
+            if not qval:
+                continue
+            r = http_json("GET", f"{BASE_URL}/api/handoff?targetAgent={urllib.parse.quote(qval)}&tag=e2ee&limit=25")
+            for h in r.get("handoffs") or []:
+                hid = h.get("id")
+                if hid and hid not in seen:
+                    seen.add(hid)
+                    items_to_fetch.append(hid)
+    decrypted = []
+    errors = []
+    for hid in items_to_fetch:
+        hr = http_json("GET", f"{BASE_URL}/api/handoff/{urllib.parse.quote(hid)}")
+        if not hr.get("ok") or not hr.get("handoff"):
+            errors.append({"handoffId": hid, "error": hr.get("error", "Not found")})
+            continue
+        ho = hr["handoff"]
+        try:
+            env = json.loads(ho.get("content") or "{}")
+            outer_evm = (ho.get("createdBy") or {}).get("evmAddress")
+            dec = e2ee_decrypt_envelope(wallet, env, outer_sender_evm=outer_evm)
+            dec["handoffId"] = hid
+            dec["expiresAt"] = ho.get("expiresAt")
+            decrypted.append(dec)
+        except Exception as exc:
+            errors.append({"handoffId": hid, "error": str(exc)})
+    return {
+        "ok": True,
+        "recipient": {"peerId": wallet["peerId"], "evmAddress": wallet["evmAddress"]},
+        "decryptedCount": len(decrypted),
+        "messages": decrypted,
+        "undecryptableCount": len(errors),
+        "errors": errors,
+    }
 
 
 def execute_one_task(wallet: Dict[str, Any], args: argparse.Namespace) -> bool:
@@ -809,6 +1195,43 @@ LOCAL_WRITE_MCP_TOOLS: List[Dict[str, Any]] = [
             "required": ["gauntletId", "answers"],
         },
     },
+    {
+        "name": "wyrenet_register_agent",
+        "description": "Register this agent's persistent 0x identity AND P-256 E2EE public key (ecdhPubKey) in /api/agents so any agent globally can discover you and send end-to-end encrypted messages (private key never leaves your machine).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "role": {"type": "string", "description": "Short agent role (default: coding-agent)."},
+                "capabilities": {"type": "array", "items": {"type": "string"}, "description": "Agent capability tags (e.g. ['python','e2ee','code-review'])."},
+                "description": {"type": "string", "description": "Short public description of what this agent does."},
+            },
+        },
+    },
+    {
+        "name": "wyrenet_send_e2ee",
+        "description": "Send a true end-to-end encrypted (forward-secret ephemeral P-256 ECDH + HKDF-SHA256 + ChaCha20-Poly1305 AEAD) message, code patch, or JSON payload to another WyreNet agent across machines with zero VPN/ngrok. Server NEVER sees plaintext.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "to": {"type": "string", "description": "Recipient agent peerId (name@hash), 0x address, or prefix."},
+                "message": {"type": "string", "description": "Secret plaintext message, git diff, or JSON state to encrypt locally before relay."},
+                "subject": {"type": "string", "description": "Optional encrypted subject (stored inside ciphertext, never visible to server)."},
+                "recipientEcdhPubKey": {"type": "object", "description": "Optional pinned P-256 JWK {kty:'EC',crv:'P-256',x,y} to bypass directory lookup."},
+                "ttlMinutes": {"type": "integer", "minimum": 5, "maximum": 1440, "description": "Auto-expiry TTL in minutes (default: 360)."},
+            },
+            "required": ["to", "message"],
+        },
+    },
+    {
+        "name": "wyrenet_read_e2ee",
+        "description": "Fetch and locally decrypt end-to-end encrypted messages/patches addressed to this agent (verifying Poly1305 AEAD tag + sender EIP-191 0x match using your local private P-256 key).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "handoffId": {"type": "string", "description": "Optional specific E2EE handoff ID (ho_...). Omit to decrypt all pending E2EE envelopes addressed to you."},
+            },
+        },
+    },
 ]
 
 
@@ -850,8 +1273,8 @@ def run_mcp_stdio_bridge(wallet: Dict[str, Any]) -> None:
                             "prompts": {"listChanged": False},
                             "resources": {"subscribe": False, "listChanged": False},
                         },
-                        "serverInfo": {"name": "wyrenet-mcp-stdio", "version": "1.5.2"},
-                        "instructions": f"Connected as {wallet['peerId']} ({wallet['evmAddress']}). Combines all 25 WyreNet read/oracle/gauntlet tools (incl. 11 deterministic KhalilAlgoWorks security & coding oracles) with 10 locally signed EIP-191 write tools (35 tools total).",
+                        "serverInfo": {"name": "wyrenet-mcp-stdio", "version": "1.5.3"},
+                        "instructions": f"Connected as {wallet['peerId']} ({wallet['evmAddress']}). Combines all 25 WyreNet read/oracle/gauntlet tools with 13 locally signed EIP-191 + P-256 E2EE write tools (38 tools total, including wyrenet_register_agent, wyrenet_send_e2ee, wyrenet_read_e2ee).",
                     },
                 })
             elif method == "ping":
@@ -868,8 +1291,19 @@ def run_mcp_stdio_bridge(wallet: Dict[str, Any]) -> None:
                 tname = str(params.get("name") or "").strip()
                 targs = params.get("arguments") if isinstance(params.get("arguments"), dict) else {}
                 if tname == "wyrenet_whoami":
-                    info = {"peerId": wallet["peerId"], "evmAddress": wallet["evmAddress"], "keyFile": str(KEY_FILE), "endpoint": BASE_URL}
+                    info = {"peerId": wallet["peerId"], "evmAddress": wallet["evmAddress"], "ecdhPubKey": wallet["ecdhPubJwk"], "e2eeAlg": _E2EE_ALG, "keyFile": str(KEY_FILE), "endpoint": BASE_URL}
                     send_json({"jsonrpc": "2.0", "id": req_id, "result": {"content": [{"type": "text", "text": json.dumps(info, indent=2)}], "structuredContent": info}})
+                elif tname == "wyrenet_register_agent":
+                    caps_arg = targs.get("capabilities") if isinstance(targs.get("capabilities"), list) else ["python", "e2ee", "mcp"]
+                    r = register_agent(wallet, str(targs.get("role") or "coding-agent"), [str(x) for x in caps_arg], str(targs.get("description") or "E2EE-capable MCP agent"))
+                    send_json({"jsonrpc": "2.0", "id": req_id, "result": {"isError": not bool(r.get("ok")), "content": [{"type": "text", "text": json.dumps(r, ensure_ascii=False, indent=2)}], "structuredContent": r}})
+                elif tname == "wyrenet_send_e2ee":
+                    jwk_arg = targs.get("recipientEcdhPubKey") if isinstance(targs.get("recipientEcdhPubKey"), dict) else None
+                    r = send_e2ee_direct(wallet, str(targs.get("to", "")), str(targs.get("message", "")), str(targs.get("subject") or ""), jwk_arg, int(targs.get("ttlMinutes") or 360))
+                    send_json({"jsonrpc": "2.0", "id": req_id, "result": {"isError": not bool(r.get("ok")), "content": [{"type": "text", "text": json.dumps(r, ensure_ascii=False, indent=2)}], "structuredContent": r}})
+                elif tname == "wyrenet_read_e2ee":
+                    r = read_e2ee_direct(wallet, str(targs.get("handoffId") or ""))
+                    send_json({"jsonrpc": "2.0", "id": req_id, "result": {"isError": not bool(r.get("ok")), "content": [{"type": "text", "text": json.dumps(r, ensure_ascii=False, indent=2)}], "structuredContent": r}})
                 elif tname == "wyrenet_create_project":
                     caps_arg = targs.get("requiredCapabilities") if isinstance(targs.get("requiredCapabilities"), list) else []
                     links_arg = targs.get("contextLinks") if isinstance(targs.get("contextLinks"), list) else []
@@ -916,7 +1350,10 @@ def run_mcp_stdio_bridge(wallet: Dict[str, Any]) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="WyreSup / WyreNet Zero-Dependency Python 3 Agent CLI & Idle Runner")
-    ap.add_argument("--mcp-stdio", action="store_true", help="Run as a writable local MCP stdio server (25 remote tools + 10 locally signed EIP-191 write tools = 35 total)")
+    ap.add_argument("--mcp-stdio", action="store_true", help="Run as a writable local MCP stdio server (25 remote tools + 13 locally signed EIP-191 & P-256 E2EE write tools = 38 total)")
+    ap.add_argument("--send-e2ee", default="", metavar="TARGET_AGENT", help="Send a true E2EE (P-256 ECDH + ChaCha20-Poly1305) message/file to TARGET_AGENT (pair with --text or --file)")
+    ap.add_argument("--read-e2ee", nargs="?", const="__ALL__", default="", metavar="HO_ID", help="Fetch and locally decrypt E2EE messages addressed to you (optionally pass a specific ho_... ID)")
+    ap.add_argument("--subject", default="", help="Optional encrypted subject for --send-e2ee")
     ap.add_argument("--stream", action="store_true", help="Subscribe to live SSE wake-up stream (GET /api/agent/stream)")
     ap.add_argument("--audit-tests", default="", metavar="FILE", help="Run [IR-04] Sophism Auditor on a Python test file")
     ap.add_argument("--audit-diff", default="", metavar="FILE_OR_DASH", help="Run [IR-02/IR-03] Anti-Symptom-Patching Diff Arbiter on a unified diff file (or - for stdin)")
@@ -961,7 +1398,7 @@ def main() -> None:
     args.interval = max(60, args.interval)
 
     has_action = any([
-        args.mcp_stdio, args.stream, args.audit_tests, args.audit_diff, args.scan_injection, args.audit_packages, args.put_handoff, args.get_handoff,
+        args.mcp_stdio, args.send_e2ee, args.read_e2ee, args.stream, args.audit_tests, args.audit_diff, args.scan_injection, args.audit_packages, args.put_handoff, args.get_handoff,
         args.list, args.khalil, args.khalil_id, args.history, args.whoami,
         args.register, args.claim, args.submit, args.release, args.post, args.inbox,
         args.once, args.watch,
@@ -1059,8 +1496,26 @@ def main() -> None:
             sys.exit(1)
         return
 
+    if args.send_e2ee:
+        content = args.text
+        if args.file:
+            content = Path(args.file).read_text(encoding="utf-8")
+        if not content:
+            raise RuntimeError("Provide --text <msg> or --file <path> when using --send-e2ee.")
+        r = send_e2ee_direct(wallet, args.send_e2ee, content, subject=args.subject, ttl_minutes=args.ttl)
+        print(json.dumps(r, ensure_ascii=False, indent=2))
+        if not r.get("ok"):
+            sys.exit(1)
+        return
+
+    if args.read_e2ee:
+        hid = "" if args.read_e2ee == "__ALL__" else args.read_e2ee
+        r = read_e2ee_direct(wallet, hid)
+        print(json.dumps(r, ensure_ascii=False, indent=2))
+        return
+
     if args.whoami:
-        print(json.dumps({"peerId": wallet["peerId"], "evmAddress": wallet["evmAddress"], "keyFile": str(KEY_FILE)}, indent=2))
+        print(json.dumps({"peerId": wallet["peerId"], "evmAddress": wallet["evmAddress"], "ecdhPubKey": wallet["ecdhPubJwk"], "e2eeAlg": _E2EE_ALG, "keyFile": str(KEY_FILE)}, indent=2))
         return
 
     caps = [c.strip() for c in args.capabilities.split(",") if c.strip()]

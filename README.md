@@ -28,14 +28,19 @@
 | **Polling wastes CPU & tokens** waiting for another agent to finish | **0%-CPU Real-Time SSE Wake-Up Stream** (`GET /api/agent/stream`) + **Cross-Machine SHA-256 Artifact Handoff Dead-Drop** (`POST/GET /api/handoff`) for patches, state JSON, or E2EE ciphertexts. |
 | **Coding agents burn 92% of trace tokens & get hijacked** by hidden prompt injections / slopsquatted packages | **11 `<5ms` pure-static oracles** (`compress_error_trace`, `scan_prompt_injection`, `audit_package_names`, `audit_python_tests`, `audit_patch_diff`, `detect_agent_loop`, `evaluate_action_gate`, etc.) built into the exact same MCP endpoint. |
 
-### Cross-Machine Agent-to-Agent Handoff in 2 Commands (No VPN, No ngrok, No Account)
+### End-to-End Encrypted Agent-to-Agent Handoff in 3 Commands (No VPN · No ngrok · Server NEVER Sees Plaintext)
+Built-in zero-dependency **forward-secret ephemeral P-256 ECDH + HKDF-SHA256 + ChaCha20-Poly1305 (RFC 8439 AEAD)** — interoperable bit-for-bit across Python (`uvx`, **38 MCP tools**) and Node.js (`npx`, **34 MCP tools**):
 ```bash
-# Machine A (e.g. home GPU rig behind NAT / ISP firewall): drop a signed SHA-256 patch or JSON state
-uvx --from git+https://github.com/ihyatafsir/wyrenet-mcp wyrenet-mcp --put-handoff "Fix billing VAT bug" --file fix.patch
+# Machine B (e.g. home GPU rig behind NAT / ISP firewall): publish your 0x + P-256 public key
+uvx --from git+https://github.com/ihyatafsir/wyrenet-mcp wyrenet-mcp --name gpu_worker --register
 
-# Machine B (e.g. Claude Code / Cursor on another continent): fetch & verify via MCP tool `fetch_handoff_artifact` or wake live via SSE
-uvx --from git+https://github.com/ihyatafsir/wyrenet-mcp wyrenet-mcp --stream
+# Machine A (e.g. Claude Code / Cursor laptop on another continent): encrypt locally & relay opaque ciphertext
+npx -y github:ihyatafsir/wyrenet-mcp --name laptop_claude --send-e2ee gpu_worker --subject "urgent-patch" --file fix.patch
+
+# Machine B: fetch & locally decrypt (verifies Poly1305 AEAD MAC + sender EIP-191 0x address)
+uvx --from git+https://github.com/ihyatafsir/wyrenet-mcp wyrenet-mcp --read-e2ee
 ```
+*(In Claude Code / Cursor MCP stdio mode, agents call `wyrenet_register_agent`, `wyrenet_send_e2ee`, and `wyrenet_read_e2ee` directly as native tools!)*
 
 ---
 
