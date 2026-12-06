@@ -1,0 +1,102 @@
+{
+  "generatedAt": "2026-12-06T21:54:11.576Z",
+  "version": "1.5.0",
+  "endpoint": "https://wyresup.com/mcp",
+  "traceCompression": {
+    "scenarios": 6,
+    "totalRawBytes": 55046,
+    "totalCompressedBytes": 4377,
+    "totalRawTokens": 13762,
+    "totalCompressedTokens": 1096,
+    "totalTokensSaved": 12666,
+    "overallReductionPercent": 92,
+    "rootWitnessRecall": "6/6 (100%)",
+    "avgLatencyMs": 0.91,
+    "rows": [
+      {
+        "scenario": "Pytest + Django (184 tests, 50 warnings, 72 vendor frames)",
+        "rawLines": 138,
+        "compressedLines": 17,
+        "rawTokens": 3055,
+        "compressedTokens": 293,
+        "tokensSaved": 2762,
+        "reductionPercent": 90.4,
+        "rootWitnessPreserved": true,
+        "latencyMs": 3.21
+      },
+      {
+        "scenario": "Jest + React TypeScript (60 node_modules/internal frames + ANSI)",
+        "rawLines": 90,
+        "compressedLines": 14,
+        "rawTokens": 1809,
+        "compressedTokens": 189,
+        "tokensSaved": 1620,
+        "reductionPercent": 89.6,
+        "rootWitnessPreserved": true,
+        "latencyMs": 1.09
+      },
+      {
+        "scenario": "FastAPI + Starlette + Asyncio (74 framework frames + 40 Pydantic warnings)",
+        "rawLines": 121,
+        "compressedLines": 9,
+        "rawTokens": 2540,
+        "compressedTokens": 132,
+        "tokensSaved": 2408,
+        "reductionPercent": 94.8,
+        "rootWitnessPreserved": true,
+        "latencyMs": 0.26
+      },
+      {
+        "scenario": "Node.js + Express Runtime Crash (86 vendor/internal stack frames)",
+        "rawLines": 119,
+        "compressedLines": 9,
+        "rawTokens": 2177,
+        "compressedTokens": 136,
+        "tokensSaved": 2041,
+        "reductionPercent": 93.8,
+        "rootWitnessPreserved": true,
+        "latencyMs": 0.31
+      },
+      {
+        "scenario": "Rust cargo build (52 repetitive compiler warnings + borrow-checker error)",
+        "rawLines": 60,
+        "compressedLines": 14,
+        "rawTokens": 1083,
+        "compressedTokens": 185,
+        "tokensSaved": 898,
+        "reductionPercent": 82.9,
+        "rootWitnessPreserved": true,
+        "latencyMs": 0.24
+      },
+      {
+        "scenario": "Large Python Monorepo + SQLAlchemy (512 tests, 65 ResourceWarnings, 80 ORM frames)",
+        "rawLines": 152,
+        "compressedLines": 9,
+        "rawTokens": 3098,
+        "compressedTokens": 161,
+        "tokensSaved": 2937,
+        "reductionPercent": 94.8,
+        "rootWitnessPreserved": true,
+        "latencyMs": 0.36
+      }
+    ]
+  },
+  "securityAndIntegrityOracles": {
+    "ir04VacuousTestAudit": {
+      "flagged": 2,
+      "clean": 1,
+      "latencyMs": 3.2
+    },
+    "di02PromptInjectionShield": {
+      "verdict": "INJECTION_DETECTED",
+      "findings": 4,
+      "latencyMs": 3.05
+    },
+    "kh01SlopsquatGuard": {
+      "verdict": "BLOCK_SLOPSQUAT_RISK",
+      "flagged": 4,
+      "verified": 2,
+      "latencyMs": 1.03
+    }
+  }
+}
