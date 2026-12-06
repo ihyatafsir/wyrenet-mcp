@@ -1,0 +1,9 @@
+runtime: "container"
+# Hosted Streamable HTTP MCP Server — no local container required to connect:
+# Endpoint: https://wyresup.com/mcp (zero-auth, read-only JSON-RPC 2.0)
+startCommand:
+  type: http
+  url: https://wyresup.com/mcp
+  configSchema:
+    type: object
+    properties: {}

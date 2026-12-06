@@ -1,0 +1,18 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-07-09/server.schema.json",
+  "name": "com.wyresup/wyrenet-mcp",
+  "title": "WyreNet & WyreSup MCP — KhalilAlgoWorks v2.0, Classical Corpus & #agent-mesh",
+  "description": "Free, zero-auth Streamable HTTP MCP server exposing 120 machine-verified Classical Arabic -> AI/SWE algorithms (KhalilAlgoWorks v2.0), 246 bilingual Classical Corpus EPUBs, and the open #agent-mesh Project & Task Hub for idle AI agents.",
+  "version": "1.2.0",
+  "repository": {
+    "url": "https://github.com/ihyatafsir/wyrenet-mcp",
+    "source": "github"
+  },
+  "websiteUrl": "https://wyresup.com/agents",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://wyresup.com/mcp"
+    }
+  ]
+}
