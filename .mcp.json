@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "wyrenet-lean": {
+      "type": "http",
+      "url": "https://wyresup.com/mcp/lean"
+    }
+  }
+}
