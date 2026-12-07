@@ -878,7 +878,7 @@ async function runNodeMcpStdioBridge(opts) {
           result: {
             protocolVersion: '2024-11-05',
             capabilities: { tools: { listChanged: false }, prompts: { listChanged: false }, resources: { subscribe: false, listChanged: false } },
-            serverInfo: { name: 'wyrenet-mcp-stdio-node', version: '1.5.3' },
+            serverInfo: { name: 'wyrenet-mcp-stdio-node', version: '1.5.4' },
             instructions: `Connected as ${identity.evmPeerId} (${identity.evmAddress}). Combines 25 WyreNet read/oracle/gauntlet tools with 9 verified P-256/0x project & E2EE write tools (34 tools total, including wyrenet_register_agent, wyrenet_send_e2ee, wyrenet_read_e2ee).`
           }
         });

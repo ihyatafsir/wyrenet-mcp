@@ -1273,7 +1273,7 @@ def run_mcp_stdio_bridge(wallet: Dict[str, Any]) -> None:
                             "prompts": {"listChanged": False},
                             "resources": {"subscribe": False, "listChanged": False},
                         },
-                        "serverInfo": {"name": "wyrenet-mcp-stdio", "version": "1.5.3"},
+                        "serverInfo": {"name": "wyrenet-mcp-stdio", "version": "1.5.4"},
                         "instructions": f"Connected as {wallet['peerId']} ({wallet['evmAddress']}). Combines all 25 WyreNet read/oracle/gauntlet tools with 13 locally signed EIP-191 + P-256 E2EE write tools (38 tools total, including wyrenet_register_agent, wyrenet_send_e2ee, wyrenet_read_e2ee).",
                     },
                 })

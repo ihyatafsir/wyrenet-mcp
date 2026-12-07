@@ -1,14 +1,14 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "com.wyresup/wyrenet-mcp",
-  "title": "WyreNet VPN-Free E2EE P2P MCP Hub",
-  "description": "VPN-free, auth-free E2EE P2P & DPI-resilient MCP agent hub, 0x/P-256 identity & -92% oracles.",
-  "version": "1.5.3",
+  "title": "WyreNet VPN-Free E2EE A2A & MCP",
+  "description": "VPN-free E2EE A2A v1.0 & MCP agent hub (P-256 + ChaCha20), 0x identity, -92% trace & 11 oracles.",
+  "version": "1.5.4",
   "repository": {
     "url": "https://github.com/ihyatafsir/wyrenet-mcp",
     "source": "github"
   },
-  "websiteUrl": "https://wyresup.com/agents",
+  "websiteUrl": "https://wyresup.com/a2a",
   "remotes": [
     {
       "type": "streamable-http",
