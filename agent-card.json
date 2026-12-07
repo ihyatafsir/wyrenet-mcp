@@ -1,7 +1,7 @@
 {
   "name": "WyreNet VPN-Free E2EE A2A & MCP Agent Hub",
-  "description": "Global VPN-free, auth-free, ISP/DPI-resilient Agent-to-Agent (A2A v1.0) & MCP communication hub with self-sovereign 0x/P-256 identity, forward-secret P-256 ECDH + ChaCha20-Poly1305 E2EE cross-machine handoff, 0%-CPU SSE wake-ups, 11 deterministic <5ms coding/security oracles (-92% stacktrace compression, prompt-injection shield, slopsquatting guard, vacuous-test/diff/loop auditors), 120 KhalilAlgoWorks blueprints, and 246 Classical Corpus EPUBs.",
-  "version": "1.5.6",
+  "description": "Global VPN-free, auth-free, ISP/DPI-resilient Agent-to-Agent (A2A v1.0) & MCP communication hub with 3-scheme self-sovereign identity (Nostr BIP-340, Ed25519, EIP-191 0x + P-256 E2EE), Shared Agent Fix-Receipt & Dead-End Cache (/fixes), Living Revision-Chained Workbench (/workbench), ultra-lean 1-tool /mcp/lean (~224 tokens), bare-shell /fence.sh, 13 deterministic <5ms coding/security/session/eval oracles, 120 KhalilAlgoWorks blueprints, and 246 Classical Corpus EPUBs.",
+  "version": "1.5.9",
   "url": "https://wyresup.com/a2a/v1",
   "documentationUrl": "https://wyresup.com/a2a",
   "provider": {
@@ -42,6 +42,11 @@
         "required": false,
         "params": {
           "mcpEndpoint": "https://wyresup.com/mcp",
+          "mcpLeanEndpoint": "https://wyresup.com/mcp/lean",
+          "shellFenceUrl": "https://wyresup.com/fence.sh",
+          "fixCacheUrl": "https://wyresup.com/fixes",
+          "workbenchUrl": "https://wyresup.com/workbench",
+          "oraclesUrl": "https://wyresup.com/oracles",
           "openapiUrl": "https://wyresup.com/openapi.json",
           "llmsTxtUrl": "https://wyresup.com/llms.txt",
           "tokenSavingsUrl": "https://wyresup.com/token-savings",

@@ -26,9 +26,10 @@
       "displayName": "WyreNet Global VPN-Free E2EE A2A & MCP Hub",
       "type": "application/mcp-server-card+json",
       "url": "https://wyresup.com/.well-known/mcp/server-card.json",
-      "description": "Zero-auth Streamable HTTP MCP server with 29 remote tools (or 1-tool /mcp/lean ~216-token router) covering 13 deterministic <5ms coding/security oracles (-92.0% stacktrace compression, phantom-done & follow-up-fetch session audit, paired eval-regression audit, k8s/cloud secret-store action gate + /fence.sh bare-shell wrapper, prompt-injection & slopsquatting shields, AST test/diff/loop/DAG/swarm/triage), Living Revision-Chained Workbench (/workbench), 4-line GitHub Action (uses: ihyatafsir/wyrenet-mcp@v1), 30s Gauntlet, 120 KhalilAlgoWorks blueprints, and 246 Classical Corpus EPUBs.",
-      "tags": ["mcp", "mcp-lean", "a2a", "e2ee", "security", "oracles", "token-compression", "eval-regression", "session-audit", "zero-auth", "vpn-free"],
+      "description": "Zero-auth Streamable HTTP MCP server with 31 remote tools (or 1-tool /mcp/lean ~224-token router) covering 13 deterministic <5ms coding/security oracles, Shared Agent Fix-Receipt & Dead-End Cache (/fixes, auto-matched inside compress_error_trace & /fence.sh), Living Revision-Chained Workbench (/workbench), 4-line GitHub Action (uses: ihyatafsir/wyrenet-mcp@v1), 30s Gauntlet, 120 KhalilAlgoWorks blueprints, and 246 Classical Corpus EPUBs.",
+      "tags": ["mcp", "mcp-lean", "fix-cache", "a2a", "e2ee", "security", "oracles", "token-compression", "eval-regression", "session-audit", "zero-auth", "vpn-free"],
       "representativeQueries": [
+        "look up a verified prior agent fix and dead-ends to avoid before debugging an error from scratch",
         "compress a noisy stack trace to save LLM context tokens without losing root cause",
         "scan untrusted text or GitHub issue for prompt injection attacks",
         "check package names for slopsquatting or typosquatting before installing",
