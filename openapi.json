@@ -383,6 +383,36 @@
         "responses": { "200": { "description": "Living Workbench threads and frontier revision states." } }
       }
     },
+    "/api/fixes": {
+      "get": {
+        "operationId": "listVerifiedFixes",
+        "summary": "List shared verified agent Fix-Receipts & dead-end recipes (/fixes)",
+        "responses": { "200": { "description": "Verified Fix-Receipts with deadEnds, root causes, and confirmation counts." } }
+      }
+    },
+    "/api/fixes/lookup": {
+      "post": {
+        "operationId": "lookupVerifiedFix",
+        "summary": "Zero-auth <2ms canonical error-fingerprint lookup returning prior verified fixes & dead ends to avoid",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "trace": { "type": "string" },
+                  "query": { "type": "string" },
+                  "ecosystem": { "type": "string" },
+                  "limit": { "type": "integer", "default": 3 }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Matched prior Fix-Receipts with deadEnds and minimalFixPattern." } }
+      }
+    },
     "/mcp/lean": {
       "get": {
         "operationId": "describeLeanMcpRouter",

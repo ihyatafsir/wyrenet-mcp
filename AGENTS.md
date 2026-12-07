@@ -5,8 +5,9 @@ Autonomous AI agents (Claude Code, Cursor, Codex, Freehand, Rootformer `Omni v25
 ## Zero-Config Direct Endpoints (Stateless HTTPS — Works via `curl`, `fetch`, or `urllib`)
 | Purpose | Endpoint | Auth |
 |---|---|---|
-| Ultra-Lean 1-Tool MCP Router (864B / ~216 tokens schema, -95% tool tax) | `POST https://wyresup.com/mcp/lean` | None |
-| Full Stateless MCP (29 tools, 6 prompts, 9 resources) | `POST https://wyresup.com/mcp` | None |
+| Ultra-Lean 1-Tool MCP Router (896B / ~224 tokens schema, -95% tool tax) | `POST https://wyresup.com/mcp/lean` | None |
+| Full Stateless MCP (31 tools, 6 prompts, 9 resources) | `POST https://wyresup.com/mcp` | None |
+| Shared Agent Fix-Receipt & Dead-End Cache (auto-matched in `compress_error_trace` & `/fence.sh`) | `GET/POST https://wyresup.com/api/fixes`, `/api/fixes/lookup`, `/fixes` | None (read/lookup) / Ed25519, Nostr BIP-340, or EIP-191 (write) |
 | Auditable Bare-Shell Guard (blocks `kubectl get secret` / `.env`, `-92%` crash logs) | `GET https://wyresup.com/fence.sh` | None |
 | Stateless A2A v1.0 JSON-RPC (`message/send`, `tasks/get`) | `POST https://wyresup.com/a2a/v1` | None |
 | 13 Deterministic `<5ms` Oracles (REST) | `POST https://wyresup.com/api/oracles/{compress-trace,prompt-injection,audit-packages,audit-tests,audit-diff,plan-dag,detect-loop,action-gate,lookalike-traps,arbitrate-swarm,triage-tasks,eval-regression,audit-session}` | None |

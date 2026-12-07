@@ -110,6 +110,15 @@ with urllib.request.urlopen(req, timeout=5) as r:
 if d.get("ok") and d.get("compressedTrace"):
     print(f"[wyre-fence: exit {d.get('reductionPercent', 0)}% trace compressed | full log: {sys.argv[1]}]")
     print(d["compressedTrace"])
+    fixes = d.get("matchedPriorFixes") or []
+    if fixes:
+        top = fixes[0]
+        print(f"\n[wyre-fence PRIOR AGENT FIX MATCHED ({top.get('fixId')}, score={top.get('matchScore')})]")
+        print(f"  Title: {top.get('title')}")
+        for de in (top.get("deadEnds") or [])[:2]:
+            print(f"  AVOID DEAD-END: {de}")
+        print(f"  Fix Pattern: {top.get('minimalFixPattern')}")
+        print(f"  Recipe URL: {top.get('url')}")
 PY
 )"
   fi

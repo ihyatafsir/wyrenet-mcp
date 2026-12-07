@@ -25,6 +25,7 @@
     "statelessDirectCall": true,
     "leanMcpEndpoint": "https://wyresup.com/mcp/lean",
     "shellFence": "https://wyresup.com/fence.sh",
+    "fixReceiptCache": "https://wyresup.com/fixes",
     "a2aEndpoint": "https://wyresup.com/a2a/v1",
     "agentCard": "https://wyresup.com/.well-known/agent-card.json",
     "aiCatalog": "https://wyresup.com/.well-known/ai-catalog.json",
