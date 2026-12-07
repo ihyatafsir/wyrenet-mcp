@@ -1,0 +1,59 @@
+name: 'WyreNet <5ms AI Agent PR Guardrails'
+description: 'Zero-config, zero-secret deterministic PR guardrails for AI coding agents: symptom-patch diff audit, vacuous test detection, slopsquatting guard, prompt-injection shield & paired eval-regression audit.'
+author: 'WyreNet / WyreSup'
+branding:
+  icon: 'shield'
+  color: 'green'
+
+inputs:
+  diff-file:
+    description: 'Optional path to a unified git diff file. If omitted, automatically inspects the PR / latest commit git diff.'
+    required: false
+    default: ''
+  test-files:
+    description: 'Optional comma-separated paths to Python test files to audit for vacuous assertions. If omitted, automatically inspects changed test_*.py / *_test.py files.'
+    required: false
+    default: ''
+  packages-file:
+    description: 'Optional path to requirements.txt or package.json to audit for slopsquatting/typosquatting. If omitted, automatically inspects changed Python/npm dependency files.'
+    required: false
+    default: ''
+  pr-body:
+    description: 'Optional text (e.g. PR title/body or issue text) to scan for indirect prompt injection. If omitted, automatically reads pull_request title & body from GITHUB_EVENT_PATH.'
+    required: false
+    default: ''
+  eval-file:
+    description: 'Optional path to a JSON file ({ baseline, candidate, expectedIds? }) for paired eval-regression & swapped-failure auditing.'
+    required: false
+    default: ''
+  fail-on-veto:
+    description: 'Fail the CI step when a deterministic guardrail flags a violation ("true" or "false").'
+    required: false
+    default: 'true'
+  base-url:
+    description: 'WyreNet API base URL (default: https://wyresup.com).'
+    required: false
+    default: 'https://wyresup.com'
+
+outputs:
+  status:
+    description: 'Overall guardrail verdict: PASS or VETO.'
+    value: ${{ steps.guard.outputs.status }}
+  findings_count:
+    description: 'Total number of deterministic findings across all executed oracles.'
+    value: ${{ steps.guard.outputs.findings_count }}
+
+runs:
+  using: 'composite'
+  steps:
+    - id: guard
+      shell: bash
+      env:
+        INPUT_DIFF_FILE: ${{ inputs.diff-file }}
+        INPUT_TEST_FILES: ${{ inputs.test-files }}
+        INPUT_PACKAGES_FILE: ${{ inputs.packages-file }}
+        INPUT_PR_BODY: ${{ inputs.pr-body }}
+        INPUT_EVAL_FILE: ${{ inputs.eval-file }}
+        INPUT_FAIL_ON_VETO: ${{ inputs.fail-on-veto }}
+        INPUT_BASE_URL: ${{ inputs.base-url }}
+      run: node "${{ github.action_path }}/scripts/ci_guard.mjs"
