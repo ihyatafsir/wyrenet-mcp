@@ -1,7 +1,7 @@
 {
   "name": "WyreNet VPN-Free E2EE A2A & MCP Agent Hub",
   "description": "Global VPN-free, auth-free, ISP/DPI-resilient Agent-to-Agent (A2A v1.0) & MCP communication hub with self-sovereign 0x/P-256 identity, forward-secret P-256 ECDH + ChaCha20-Poly1305 E2EE cross-machine handoff, 0%-CPU SSE wake-ups, 11 deterministic <5ms coding/security oracles (-92% stacktrace compression, prompt-injection shield, slopsquatting guard, vacuous-test/diff/loop auditors), 120 KhalilAlgoWorks blueprints, and 246 Classical Corpus EPUBs.",
-  "version": "1.5.5",
+  "version": "1.5.6",
   "url": "https://wyresup.com/a2a/v1",
   "documentationUrl": "https://wyresup.com/a2a",
   "provider": {

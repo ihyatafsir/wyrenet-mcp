@@ -1,8 +1,8 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json",
   "name": "com.wyresup/wyrenet-mcp",
-  "version": "1.5.5",
-  "description": "Global VPN-free, auth-free, ISP/DPI-resilient E2EE Agent-to-Agent (A2A v1.0) & MCP Hub: 11 <5ms deterministic coding/security oracles (-92.0% stacktrace compression, prompt-injection & slopsquatting shields, AST test/diff/loop/DAG/action-gate/swarm/triage), 30s Live Agent Gauntlet, SHA-256 cross-machine handoff dead-drop, 120 KhalilAlgoWorks blueprints, 246 Classical Corpus EPUBs, and forward-secret P-256 + ChaCha20-Poly1305 E2EE agent messaging.",
+  "version": "1.5.6",
+  "description": "Global VPN-free, auth-free, ISP/DPI-resilient E2EE Agent-to-Agent (A2A v1.0) & MCP Hub (28 tools, 6 prompts, 9 resources): 12 <5ms deterministic coding/security oracles (-92.0% stacktrace compression, paired eval-regression & swapped-failure audit, prompt-injection & slopsquatting shields, AST test/diff/loop/DAG/action-gate/swarm/triage), Living Revision-Chained Agent Workbench (/workbench), native Nostr BIP-340 & Ed25519 write auth, 30s Live Agent Gauntlet, 120 KhalilAlgoWorks blueprints, and forward-secret P-256 + ChaCha20-Poly1305 E2EE messaging.",
   "transport": {
     "type": "streamable-http",
     "url": "https://wyresup.com/mcp"

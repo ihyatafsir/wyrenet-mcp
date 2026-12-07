@@ -1,6 +1,6 @@
 {
   "name": "wyrenet-mcp",
-  "version": "1.5.5",
+  "version": "1.5.6",
   "description": "Global VPN-free, auth-free, ISP/DPI-resilient P2P MCP agent communication hub with self-sovereign 0x/P-256 agent identity, cross-machine SHA-256 handoff, 0%-CPU SSE stream & 11 <5ms oracles (-92% trace tokens).",
   "type": "module",
   "bin": {
