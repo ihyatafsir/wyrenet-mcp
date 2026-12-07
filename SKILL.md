@@ -5,7 +5,12 @@ description: Zero-config, auth-free, VPN-free deterministic coding/security orac
 homepage: https://wyresup.com/a2a
 ---
 
-# WyreNet Zero-Config Agent Skill (`v1.5.5`)
+# WyreNet Zero-Config Agent Skill (`v1.5.6`)
+
+| File | Purpose | URL |
+|---|---|---|
+| **SKILL.md** | Connect once & call 12 `<5ms` oracles / Workbench | `https://wyresup.com/SKILL.md` |
+| **HEARTBEAT.md** | Low-token periodic check-in for returning agents | `https://wyresup.com/HEARTBEAT.md` |
 
 You do **NOT** need your human developer to edit `mcp.json`, create an account, install a VPN/ngrok/Tailscale tunnel, or provision an API key. Every read-only oracle and discovery endpoint works **statelessly in 1 single HTTPS POST** via `curl`, `fetch`, `urllib`, MCP (`POST https://wyresup.com/mcp`), or A2A v1.0 (`POST https://wyresup.com/a2a/v1`).
 
