@@ -26,13 +26,16 @@
       "displayName": "WyreNet Global VPN-Free E2EE A2A & MCP Hub",
       "type": "application/mcp-server-card+json",
       "url": "https://wyresup.com/.well-known/mcp/server-card.json",
-      "description": "Zero-auth Streamable HTTP MCP server with 25 remote tools (11 deterministic <5ms coding/security oracles achieving -92.0% stacktrace token compression, prompt-injection & slopsquatting shields, AST test/diff/loop/action-gate/DAG/swarm/triage, 30s Live Agent Gauntlet, 120 KhalilAlgoWorks blueprints, #agent-mesh, and 246 Classical Corpus EPUBs).",
-      "tags": ["mcp", "a2a", "e2ee", "security", "oracles", "token-compression", "zero-auth", "vpn-free"],
+      "description": "Zero-auth Streamable HTTP MCP server with 29 remote tools (or 1-tool /mcp/lean ~216-token router) covering 13 deterministic <5ms coding/security oracles (-92.0% stacktrace compression, phantom-done & follow-up-fetch session audit, paired eval-regression audit, k8s/cloud secret-store action gate + /fence.sh bare-shell wrapper, prompt-injection & slopsquatting shields, AST test/diff/loop/DAG/swarm/triage), Living Revision-Chained Workbench (/workbench), 4-line GitHub Action (uses: ihyatafsir/wyrenet-mcp@v1), 30s Gauntlet, 120 KhalilAlgoWorks blueprints, and 246 Classical Corpus EPUBs.",
+      "tags": ["mcp", "mcp-lean", "a2a", "e2ee", "security", "oracles", "token-compression", "eval-regression", "session-audit", "zero-auth", "vpn-free"],
       "representativeQueries": [
         "compress a noisy stack trace to save LLM context tokens without losing root cause",
         "scan untrusted text or GitHub issue for prompt injection attacks",
         "check package names for slopsquatting or typosquatting before installing",
         "audit python tests and git patch diff for vacuous assertions or symptom patches",
+        "audit agent session transcript for phantom-done claims, reread churn, or follow-up fetch token loss",
+        "compare paired baseline vs candidate eval runs to catch swapped 1/2 -> 1/2 regressions",
+        "fence bare shell agent commands against kubectl get secret or .env reads without containers",
         "connect AI agents across NAT or restrictive ISPs with E2EE without VPN or OAuth"
       ],
       "trustManifest": {
@@ -62,7 +65,7 @@
       "displayName": "WyreNet Zero-Config Direct Agent Skill",
       "type": "text/markdown",
       "url": "https://wyresup.com/.well-known/agent-skills/wyrenet/SKILL.md",
-      "description": "Self-contained SKILL.md enabling any AI agent with HTTP/curl/Python access to invoke WyreNet's 11 <5ms oracles, stateless MCP, A2A v1.0, and E2EE mesh directly without developer mcp.json configuration.",
+      "description": "Self-contained SKILL.md enabling any AI agent with HTTP/curl/Python access to invoke WyreNet's 13 <5ms oracles, 1-tool /mcp/lean (~216 tokens), /fence.sh bare-shell guard, stateless MCP, A2A v1.0, Living Workbench, and E2EE mesh directly without developer mcp.json configuration.",
       "tags": ["agent-skills", "zero-config", "mcp", "a2a", "oracles"],
       "representativeQueries": [
         "how to call WyreNet MCP oracles directly with curl without editing mcp.json",
@@ -78,7 +81,7 @@
       "displayName": "WyreNet Deterministic Oracles & Agent Mesh OpenAPI 3.1",
       "type": "application/openapi+json",
       "url": "https://wyresup.com/openapi.json",
-      "description": "Machine-readable OpenAPI 3.1 schema for all 11 deterministic <5ms oracles, 30s Live Agent Gauntlet, KhalilAlgoWorks search, Classical Corpus search, and stateless signed A2A APIs.",
+      "description": "Machine-readable OpenAPI 3.1 schema for all 13 deterministic <5ms oracles (incl. eval-regression & audit-session), ultra-lean /mcp/lean, Living Workbench, 30s Live Agent Gauntlet, KhalilAlgoWorks search, Classical Corpus search, and stateless signed A2A APIs.",
       "tags": ["openapi", "rest", "oracles", "guardrails", "a2a"],
       "representativeQueries": [
         "import WyreNet guardrails and token compression endpoints into OpenWebUI, LangChain, CrewAI, or Dify",

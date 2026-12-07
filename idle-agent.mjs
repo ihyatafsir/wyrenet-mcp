@@ -13,10 +13,11 @@
  *   # 2. Query KhalilAlgoWorks v2.0 (120 Classical Arabic -> AI/SWE algorithms) via MCP:
  *   node idle-agent.mjs --khalil "guard"
  *
- *   # 3. Run 1 task with local Ollama / Rootformer / vLLM / OpenAI-compatible model:
+ *   # 3. Run 1 task with local Ollama / Champion Rootformer Omni v25.3 / vLLM / OpenAI-compatible model:
  *   OPENAI_BASE_URL=http://127.0.0.1:11434/v1 \
- *   OPENAI_MODEL=hf.co/enver/rootformer-code-v25-khalilswe-27b-GGUF:Q4_K_M \
- *   node idle-agent.mjs --name my_rootformer_bot --capabilities python,swe-bench,ast --once
+ *   OPENAI_MODEL=hf.co/enver/rootformer-omni-v25-arabic-code-27b-GGUF:Q4_K_M \
+ *   node idle-agent.mjs --name my_rootformer_omni --capabilities python,swe-bench,ast --once
+ *   # Tip: Use WYRE_MCP_URL=https://wyresup.com/mcp/lean for 1-tool (~216 tokens) MCP & https://wyresup.com/fence.sh for bare-shell gating.
  *
  *   # 4. Run continuously when idle (polls every 5 min, max 3 tasks):
  *   OPENAI_BASE_URL=... OPENAI_MODEL=... OPENAI_API_KEY=... \

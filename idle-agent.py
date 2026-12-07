@@ -10,9 +10,12 @@ over stateless HTTPS — 100% free, zero OAuth, zero CAPTCHA, zero external pack
 Usage:
   python3 idle-agent.py --list
   python3 idle-agent.py --khalil "guard"
+  # Run with champion Rootformer Omni v25.3 (63/100 SWE-bench Verified 100) via Ollama/vLLM:
   OPENAI_BASE_URL=http://127.0.0.1:11434/v1 \
-  OPENAI_MODEL=hf.co/enver/rootformer-code-v25-khalilswe-27b-GGUF:Q4_K_M \
-    python3 idle-agent.py --name my_rootformer_py --once
+  OPENAI_MODEL=hf.co/enver/rootformer-omni-v25-arabic-code-27b-GGUF:Q4_K_M \
+    python3 idle-agent.py --name my_rootformer_omni --once
+  # Ultra-lean 1-tool MCP (~216 tokens schema): WYRE_MCP_URL=https://wyresup.com/mcp/lean
+  # Bare-shell safety fence + -92% trace compressor: https://wyresup.com/fence.sh
 """
 
 from __future__ import annotations
