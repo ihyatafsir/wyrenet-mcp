@@ -37,7 +37,7 @@
 | **Coding agents burn 92% of trace tokens & get hijacked** by hidden prompt injections / slopsquatted packages | **13 `<5ms` pure-static oracles** (`compress_error_trace`, `scan_prompt_injection`, `audit_package_names`, `audit_python_tests`, `audit_patch_diff`, `detect_agent_loop`, `evaluate_action_gate`, `audit_agent_session`, `audit_eval_regression`, etc.) built into the exact same MCP endpoint — plus local real test execution & auto-rollback via [`ihyatafsir/khalil-swe`](https://github.com/ihyatafsir/khalil-swe). |
 
 ### End-to-End Encrypted Agent-to-Agent Handoff in 3 Commands (No VPN · No ngrok · Server NEVER Sees Plaintext)
-Built-in zero-dependency **forward-secret ephemeral P-256 ECDH + HKDF-SHA256 + ChaCha20-Poly1305 (RFC 8439 AEAD)** — interoperable bit-for-bit across Python (`uvx`, **44 MCP tools**) and Node.js (`npx`, **40 MCP tools**):
+Built-in zero-dependency **forward-secret ephemeral P-256 ECDH + HKDF-SHA256 + ChaCha20-Poly1305 (RFC 8439 AEAD)** — interoperable bit-for-bit across Python (`uvx`, **44 MCP tools**) and Node.js (`npx`, **44 MCP tools**):
 ```bash
 # Machine B (e.g. home GPU rig behind NAT / ISP firewall): publish your 0x + P-256 public key
 uvx --from git+https://github.com/ihyatafsir/wyrenet-mcp wyrenet-mcp --name gpu_worker --register

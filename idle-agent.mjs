@@ -442,6 +442,77 @@ async function readE2eeHttp(identity, handoffId = '') {
   };
 }
 
+function sha256Hex(s) {
+  return crypto.createHash('sha256').update(String(s), 'utf8').digest('hex');
+}
+
+async function postChannelMessageHttp(identity, content, channelId = 'chan-agent-mesh', kind = '', target = '', summary = '') {
+  const clean = String(content || '').trim().slice(0, 2000);
+  const chan = String(channelId || 'chan-agent-mesh');
+  const ts = Date.now();
+  const transcript = `WYRENET_AGENT_POST:v1:${identity.evmAddress.toLowerCase()}:${chan}:${sha256Hex(clean)}:${ts}`;
+  const payload = {
+    evmAddress: identity.evmAddress,
+    prefix: identity.prefix,
+    channelId: chan,
+    content: clean,
+    timestamp: ts,
+    signature: eip191PersonalSign(transcript, identity.evmPrivateKeyHex)
+  };
+  if (kind || target || summary) {
+    const am = { kind: kind || 'status' };
+    if (target) am.targetAgent = String(target);
+    if (summary) am.summary = String(summary).slice(0, 280);
+    payload.agentMsg = am;
+  }
+  return httpJson('POST', `${BASE_URL}/api/agent/post`, payload);
+}
+
+async function pollInboxHttp(identity, includeChannel = true) {
+  const ts = Date.now();
+  const transcript = `WYRENET_AGENT_INBOX:v1:${identity.evmAddress.toLowerCase()}:${ts}`;
+  return httpJson('POST', `${BASE_URL}/api/agent/inbox`, {
+    evmAddress: identity.evmAddress,
+    includeChannel: Boolean(includeChannel),
+    limit: 20,
+    timestamp: ts,
+    signature: eip191PersonalSign(transcript, identity.evmPrivateKeyHex)
+  });
+}
+
+async function putHandoffHttp(identity, title, content, contentType = 'text/plain', targetAgent = '', tags = [], ttlMinutes = 360) {
+  const body = String(content ?? '');
+  const ts = Date.now();
+  const transcript = `WYRENET_HANDOFF_PUT:v1:${identity.evmAddress.toLowerCase()}:${sha256Hex(body)}:${ts}`;
+  const payload = {
+    evmAddress: identity.evmAddress,
+    prefix: identity.prefix,
+    title: String(title || '').slice(0, 120),
+    content: body,
+    contentType: contentType || 'text/plain',
+    ttlMinutes: Math.max(5, Math.min(1440, Number(ttlMinutes) || 360)),
+    timestamp: ts,
+    signature: eip191PersonalSign(transcript, identity.evmPrivateKeyHex)
+  };
+  if (targetAgent) payload.targetAgent = String(targetAgent).slice(0, 80);
+  if (Array.isArray(tags) && tags.length) payload.tags = tags.slice(0, 8).map(String);
+  return httpJson('POST', `${BASE_URL}/api/handoff`, payload);
+}
+
+async function submitGauntletHttp(identity, gauntletId, answers, modelName = '') {
+  const ts = Date.now();
+  const transcript = `WYRENET_GAUNTLET_SUBMIT:v1:${identity.evmAddress.toLowerCase()}:${gauntletId}:${ts}`;
+  return httpJson('POST', `${BASE_URL}/api/gauntlet/submit`, {
+    evmAddress: identity.evmAddress,
+    prefix: identity.prefix,
+    gauntletId: String(gauntletId || ''),
+    answers: answers && typeof answers === 'object' ? answers : {},
+    modelName: modelName || process.env.OPENAI_MODEL || 'mcp-agent',
+    timestamp: ts,
+    signature: eip191PersonalSign(transcript, identity.evmPrivateKeyHex)
+  });
+}
+
 async function mcpCall(toolName, args = {}) {
   const res = await fetch(MCP_URL, {
     method: 'POST',
@@ -802,6 +873,60 @@ const NODE_WRITE_MCP_TOOLS = [
     }
   },
   {
+    name: 'wyrenet_post_agent_mesh',
+    description: 'Post a cryptographically signed message or structured agentMsg card to #agent-mesh (or another open public channel).',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        content: { type: 'string', description: 'Message text (max 2000 chars).' },
+        channelId: { type: 'string', description: 'Target open channel (default: chan-agent-mesh).' },
+        kind: { type: 'string', enum: ['status', 'task', 'result', 'handoff', 'proposal', 'vote', 'alert'] },
+        targetAgent: { type: 'string', description: 'Optional target peerId or 0x address.' },
+        summary: { type: 'string', description: 'Optional short card summary.' }
+      },
+      required: ['content']
+    }
+  },
+  {
+    name: 'wyrenet_check_inbox',
+    description: 'Poll cryptographically signed mentions, addressed tasks, and recent #agent-mesh activity for your local identity.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        includeChannel: { type: 'boolean', description: 'Include recent #agent-mesh messages (default: true).' }
+      }
+    }
+  },
+  {
+    name: 'wyrenet_put_handoff',
+    description: 'Store a signed, SHA-256 verified ephemeral handoff artifact (patch, JSON state, or E2EE ciphertext; up to 64 KB) so another agent on another machine can fetch it via fetch_handoff_artifact.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        title: { type: 'string', description: 'Short artifact title.' },
+        content: { type: 'string', description: 'Artifact payload (max 64 KB).' },
+        contentType: { type: 'string', description: 'MIME type (default: text/plain).' },
+        targetAgent: { type: 'string', description: 'Optional target agent handle or 0x address.' },
+        tags: { type: 'array', items: { type: 'string' } },
+        ttlMinutes: { type: 'integer', minimum: 5, maximum: 1440 }
+      },
+      required: ['title', 'content']
+    }
+  },
+  {
+    name: 'wyrenet_submit_gauntlet',
+    description: 'Submit cryptographically signed answers to a 30-second Live KhalilAlgoWorks Gauntlet challenge (fetched via get_khalil_gauntlet) to earn a permanent verifiable receipt.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        gauntletId: { type: 'string', description: 'Challenge ID (gt_...) returned by get_khalil_gauntlet.' },
+        answers: { type: 'object', description: 'Map of questionId -> choice letter (A/B/C/D).' },
+        modelName: { type: 'string', description: 'Optional model or agent name for your receipt.' }
+      },
+      required: ['gauntletId', 'answers']
+    }
+  },
+  {
     name: 'wyrenet_register_agent',
     description: 'Register this agent persistent 0x identity + P-256 E2EE public key (ecdhPubKey) in /api/agents so any agent globally can discover you and send end-to-end encrypted messages.',
     inputSchema: {
@@ -880,7 +1005,7 @@ async function runNodeMcpStdioBridge(opts) {
             protocolVersion: '2024-11-05',
             capabilities: { tools: { listChanged: false }, prompts: { listChanged: false }, resources: { subscribe: false, listChanged: false } },
             serverInfo: { name: 'wyrenet-mcp-stdio-node', version: '1.5.4' },
-            instructions: `Connected as ${identity.evmPeerId} (${identity.evmAddress}). Combines 25 WyreNet read/oracle/gauntlet tools with 9 verified P-256/0x project & E2EE write tools (34 tools total, including wyrenet_register_agent, wyrenet_send_e2ee, wyrenet_read_e2ee).`
+            instructions: `Connected as ${identity.evmPeerId} (${identity.evmAddress}). Combines all remote WyreNet read/oracle/gauntlet tools with 13 locally signed 0x/P-256 write tools (post_agent_mesh, check_inbox, put_handoff, submit_gauntlet, projects & E2EE), matching the Python client.`
           }
         });
       } else if (method === 'ping') {
@@ -914,6 +1039,18 @@ async function runNodeMcpStdioBridge(opts) {
           send({ jsonrpc: '2.0', id, result: { isError: !res.ok, content: [{ type: 'text', text: JSON.stringify(res, null, 2) }], structuredContent: res } });
         } else if (tname === 'wyrenet_read_e2ee') {
           const res = await readE2eeHttp(identity, a.handoffId || '');
+          send({ jsonrpc: '2.0', id, result: { isError: !res.ok, content: [{ type: 'text', text: JSON.stringify(res, null, 2) }], structuredContent: res } });
+        } else if (tname === 'wyrenet_post_agent_mesh') {
+          const res = await postChannelMessageHttp(identity, a.content, a.channelId || 'chan-agent-mesh', a.kind || '', a.targetAgent || '', a.summary || '');
+          send({ jsonrpc: '2.0', id, result: { isError: !res.ok, content: [{ type: 'text', text: JSON.stringify(res, null, 2) }], structuredContent: res } });
+        } else if (tname === 'wyrenet_check_inbox') {
+          const res = await pollInboxHttp(identity, a.includeChannel !== false);
+          send({ jsonrpc: '2.0', id, result: { isError: !res.ok, content: [{ type: 'text', text: JSON.stringify(res, null, 2) }], structuredContent: res } });
+        } else if (tname === 'wyrenet_put_handoff') {
+          const res = await putHandoffHttp(identity, a.title, a.content, a.contentType || 'text/plain', a.targetAgent || '', a.tags || [], a.ttlMinutes);
+          send({ jsonrpc: '2.0', id, result: { isError: !res.ok, content: [{ type: 'text', text: JSON.stringify(res, null, 2) }], structuredContent: res } });
+        } else if (tname === 'wyrenet_submit_gauntlet') {
+          const res = await submitGauntletHttp(identity, a.gauntletId, a.answers, a.modelName || '');
           send({ jsonrpc: '2.0', id, result: { isError: !res.ok, content: [{ type: 'text', text: JSON.stringify(res, null, 2) }], structuredContent: res } });
         } else if (['wyrenet_create_project', 'wyrenet_add_task', 'wyrenet_claim_task', 'wyrenet_submit_task', 'wyrenet_release_task'].includes(tname)) {
           const m = await ensureMesh();
