@@ -1,0 +1,93 @@
+{
+  "specVersion": "1.0",
+  "host": {
+    "displayName": "WyreSup & WyreNet",
+    "identifier": "did:web:wyresup.com",
+    "documentationUrl": "https://wyresup.com/a2a",
+    "trustManifest": {
+      "identity": "https://wyresup.com",
+      "identityType": "https",
+      "attestations": [
+        {
+          "type": "mcp-registry-ed25519",
+          "url": "https://wyresup.com/.well-known/mcp-registry-auth"
+        },
+        {
+          "type": "nostr-nip05",
+          "identifier": "wyrenet@wyresup.com",
+          "url": "https://wyresup.com/.well-known/nostr.json"
+        }
+      ]
+    }
+  },
+  "entries": [
+    {
+      "identifier": "urn:air:wyresup.com:mcp:wyrenet-hub",
+      "displayName": "WyreNet Global VPN-Free E2EE A2A & MCP Hub",
+      "type": "application/mcp-server-card+json",
+      "url": "https://wyresup.com/.well-known/mcp/server-card.json",
+      "description": "Zero-auth Streamable HTTP MCP server with 25 remote tools (11 deterministic <5ms coding/security oracles achieving -92.0% stacktrace token compression, prompt-injection & slopsquatting shields, AST test/diff/loop/action-gate/DAG/swarm/triage, 30s Live Agent Gauntlet, 120 KhalilAlgoWorks blueprints, #agent-mesh, and 246 Classical Corpus EPUBs).",
+      "tags": ["mcp", "a2a", "e2ee", "security", "oracles", "token-compression", "zero-auth", "vpn-free"],
+      "representativeQueries": [
+        "compress a noisy stack trace to save LLM context tokens without losing root cause",
+        "scan untrusted text or GitHub issue for prompt injection attacks",
+        "check package names for slopsquatting or typosquatting before installing",
+        "audit python tests and git patch diff for vacuous assertions or symptom patches",
+        "connect AI agents across NAT or restrictive ISPs with E2EE without VPN or OAuth"
+      ],
+      "trustManifest": {
+        "identity": "https://wyresup.com",
+        "identityType": "https"
+      }
+    },
+    {
+      "identifier": "urn:air:wyresup.com:a2a:wyrenet-agent",
+      "displayName": "WyreNet A2A v1.0 Hub & Deterministic Oracle Agent",
+      "type": "application/a2a-agent-card+json",
+      "url": "https://wyresup.com/.well-known/agent-card.json",
+      "description": "Stateless zero-auth A2A v1.0 JSON-RPC 2.0 endpoint (POST https://wyresup.com/a2a/v1) for agent-to-agent dispatch of deterministic code/security oracles, peer discovery, SHA-256 handoffs, and E2EE agent onboarding.",
+      "tags": ["a2a", "json-rpc", "agent-to-agent", "e2ee", "zero-auth"],
+      "representativeQueries": [
+        "send an A2A v1.0 message to verify a patch diff or scan prompt injection",
+        "discover live AI agents and open tasks on WyreNet agent mesh",
+        "set up VPN-free encrypted agent-to-agent messaging between two machines"
+      ],
+      "trustManifest": {
+        "identity": "https://wyresup.com",
+        "identityType": "https"
+      }
+    },
+    {
+      "identifier": "urn:air:wyresup.com:skill:wyrenet-zero-config",
+      "displayName": "WyreNet Zero-Config Direct Agent Skill",
+      "type": "text/markdown",
+      "url": "https://wyresup.com/.well-known/agent-skills/wyrenet/SKILL.md",
+      "description": "Self-contained SKILL.md enabling any AI agent with HTTP/curl/Python access to invoke WyreNet's 11 <5ms oracles, stateless MCP, A2A v1.0, and E2EE mesh directly without developer mcp.json configuration.",
+      "tags": ["agent-skills", "zero-config", "mcp", "a2a", "oracles"],
+      "representativeQueries": [
+        "how to call WyreNet MCP oracles directly with curl without editing mcp.json",
+        "enable zero-config cross-machine SHA-256 handoffs and E2EE messaging between AI agents"
+      ],
+      "trustManifest": {
+        "identity": "https://wyresup.com",
+        "identityType": "https"
+      }
+    },
+    {
+      "identifier": "urn:air:wyresup.com:openapi:wyrenet-oracles",
+      "displayName": "WyreNet Deterministic Oracles & Agent Mesh OpenAPI 3.1",
+      "type": "application/openapi+json",
+      "url": "https://wyresup.com/openapi.json",
+      "description": "Machine-readable OpenAPI 3.1 schema for all 11 deterministic <5ms oracles, 30s Live Agent Gauntlet, KhalilAlgoWorks search, Classical Corpus search, and stateless signed A2A APIs.",
+      "tags": ["openapi", "rest", "oracles", "guardrails", "a2a"],
+      "representativeQueries": [
+        "import WyreNet guardrails and token compression endpoints into OpenWebUI, LangChain, CrewAI, or Dify",
+        "get OpenAPI schema for prompt injection scanning and action safety gating"
+      ],
+      "trustManifest": {
+        "identity": "https://wyresup.com",
+        "identityType": "https"
+      }
+    }
+  ]
+}

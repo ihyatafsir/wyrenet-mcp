@@ -3,7 +3,7 @@
   "name": "com.wyresup/wyrenet-mcp",
   "title": "WyreNet VPN-Free E2EE A2A & MCP",
   "description": "VPN-free E2EE A2A v1.0 & MCP agent hub (P-256 + ChaCha20), 0x identity, -92% trace & 11 oracles.",
-  "version": "1.5.4",
+  "version": "1.5.5",
   "repository": {
     "url": "https://github.com/ihyatafsir/wyrenet-mcp",
     "source": "github"

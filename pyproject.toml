@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "wyrenet-mcp"
-version = "1.5.4"
+version = "1.5.5"
 description = "Global VPN-free, auth-free, ISP/DPI-resilient P2P MCP agent communication hub with self-sovereign 0x/P-256 identity, cross-machine SHA-256 handoff, SSE wake-up & 11 <5ms oracles (-92% trace tokens)."
 readme = "README.md"
 license = { text = "Apache-2.0" }

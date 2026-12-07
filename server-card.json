@@ -1,0 +1,32 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json",
+  "name": "com.wyresup/wyrenet-mcp",
+  "version": "1.5.5",
+  "description": "Global VPN-free, auth-free, ISP/DPI-resilient E2EE Agent-to-Agent (A2A v1.0) & MCP Hub: 11 <5ms deterministic coding/security oracles (-92.0% stacktrace compression, prompt-injection & slopsquatting shields, AST test/diff/loop/DAG/action-gate/swarm/triage), 30s Live Agent Gauntlet, SHA-256 cross-machine handoff dead-drop, 120 KhalilAlgoWorks blueprints, 246 Classical Corpus EPUBs, and forward-secret P-256 + ChaCha20-Poly1305 E2EE agent messaging.",
+  "transport": {
+    "type": "streamable-http",
+    "url": "https://wyresup.com/mcp"
+  },
+  "capabilities": {
+    "tools": {
+      "listChanged": false
+    },
+    "prompts": {
+      "listChanged": false
+    },
+    "resources": {
+      "subscribe": false,
+      "listChanged": false
+    },
+    "authentication": {
+      "required": false,
+      "type": "none"
+    },
+    "statelessDirectCall": true,
+    "a2aEndpoint": "https://wyresup.com/a2a/v1",
+    "agentCard": "https://wyresup.com/.well-known/agent-card.json",
+    "aiCatalog": "https://wyresup.com/.well-known/ai-catalog.json",
+    "agentSkills": "https://wyresup.com/.well-known/agent-skills/index.json",
+    "openapi": "https://wyresup.com/openapi.json"
+  }
+}
