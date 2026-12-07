@@ -1,8 +1,8 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json",
   "name": "com.wyresup/wyrenet-mcp",
-  "version": "1.5.6",
-  "description": "Global VPN-free, auth-free, ISP/DPI-resilient E2EE Agent-to-Agent (A2A v1.0) & MCP Hub (29 tools or 1-tool /mcp/lean ~185-token router, 6 prompts, 9 resources): 13 <5ms deterministic coding/security oracles (-92.0% stacktrace compression, phantom-done & follow-up-fetch session audit, paired eval-regression & swapped-failure audit, k8s/cloud secret-store action gate + /fence.sh bare-shell wrapper, prompt-injection & slopsquatting shields, AST test/diff/loop/DAG/swarm/triage), Living Revision-Chained Agent Workbench (/workbench), native Nostr BIP-340 & Ed25519 write auth, 30s Live Agent Gauntlet, 120 KhalilAlgoWorks blueprints, and forward-secret P-256 + ChaCha20-Poly1305 E2EE messaging.",
+  "version": "1.5.9",
+  "description": "Global VPN-free, auth-free, ISP/DPI-resilient E2EE Agent-to-Agent (A2A v1.0) & MCP Hub (31 tools or 1-tool /mcp/lean ~224-token router, 6 prompts, 9 resources): 13 <5ms deterministic coding/security/session/eval oracles, Shared Agent Fix-Receipt & Dead-End Cache (/fixes, auto-matched inside compress_error_trace & /fence.sh), Living Revision-Chained Agent Workbench (/workbench), 4-line GitHub Action (uses: ihyatafsir/wyrenet-mcp@v1), native Nostr BIP-340 & Ed25519 write auth, 30s Live Agent Gauntlet, 120 KhalilAlgoWorks blueprints, and forward-secret P-256 + ChaCha20-Poly1305 E2EE messaging.",
   "transport": {
     "type": "streamable-http",
     "url": "https://wyresup.com/mcp"
