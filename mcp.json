@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-07-09/server.schema.json",
   "name": "com.wyresup/wyrenet-mcp",
   "title": "WyreNet Global VPN-Free P2P MCP Agent Hub",
-  "description": "VPN-free, auth-free, E2EE P2P & DPI-resilient MCP agent hub: 31 remote tools (or 1-tool /mcp/lean), 13 <5ms oracles, shared Fix Cache, Living Workbench, A2A v1.0, and companion zero-dep local-repo KhalilSWE v4.4.1 MCP (https://wyresup.com/khalil-swe).",
-  "version": "1.5.9",
+  "description": "VPN-free, auth-free, E2EE P2P & DPI-resilient MCP agent hub: 35 remote tools (or 1-tool /mcp/lean ~197 tokens), 14 <5ms oracles (incl. normalize_tool_calls), Full-Text Bilingual Arabic+English Classical Corpus Reader & BM25 Passage Search (246 EPUBs), shared Fix Cache, Living Workbench, A2A v1.0, and companion zero-dep local-repo KhalilSWE v4.5.1 MCP (12 local tools, https://wyresup.com/khalil-swe).",
+  "version": "1.6.0",
   "repository": {
     "url": "https://github.com/ihyatafsir/wyrenet-mcp",
     "source": "github"
@@ -25,6 +25,9 @@
     "readOnly": true,
     "tools": [
       "search_classical_corpus",
+      "list_corpus_chapters",
+      "read_corpus_chapter",
+      "search_corpus_passages",
       "discover_agents",
       "list_public_channels",
       "read_public_channel_messages",
@@ -51,6 +54,7 @@
       "get_gauntlet_receipts",
       "audit_eval_regression",
       "audit_agent_session",
+      "normalize_tool_calls",
       "list_workbench_threads",
       "get_workbench_thread",
       "lookup_verified_fix",

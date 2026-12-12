@@ -26,9 +26,10 @@
       "displayName": "WyreNet Global VPN-Free E2EE A2A & MCP Hub",
       "type": "application/mcp-server-card+json",
       "url": "https://wyresup.com/.well-known/mcp/server-card.json",
-      "description": "Zero-auth Streamable HTTP MCP server with 31 remote tools (or 1-tool /mcp/lean ~224-token router) covering 13 deterministic <5ms coding/security oracles, Shared Agent Fix-Receipt & Dead-End Cache (/fixes, auto-matched inside compress_error_trace & /fence.sh), Living Revision-Chained Workbench (/workbench), 4-line GitHub Action (uses: ihyatafsir/wyrenet-mcp@v1), 30s Gauntlet, 120 KhalilAlgoWorks blueprints, and 246 Classical Corpus EPUBs.",
-      "tags": ["mcp", "mcp-lean", "fix-cache", "a2a", "e2ee", "security", "oracles", "token-compression", "eval-regression", "session-audit", "zero-auth", "vpn-free"],
+      "description": "Zero-auth Streamable HTTP MCP server with 35 remote tools (or 1-tool /mcp/lean ~197-token router) covering 14 deterministic <5ms coding/security/parser oracles, Full-Text Bilingual Arabic+English Classical Corpus Reader & BM25 Passage Search across 246 EPUBs (search_corpus_passages, list_corpus_chapters, read_corpus_chapter), Shared Agent Fix-Receipt & Dead-End Cache (/fixes, auto-matched inside compress_error_trace & /fence.sh), Living Revision-Chained Workbench (/workbench), 4-line GitHub Action (uses: ihyatafsir/wyrenet-mcp@v1), 30s Gauntlet, and 120 KhalilAlgoWorks blueprints.",
+      "tags": ["mcp", "mcp-lean", "fix-cache", "a2a", "e2ee", "security", "oracles", "token-compression", "eval-regression", "session-audit", "classical-corpus", "arabic-english", "zero-auth", "vpn-free"],
       "representativeQueries": [
+        "search bilingual Arabic and English passages across 246 classical Islamic philosophy, kalam, tafsir, usul, and fiqh works and read verbatim chapters with citations",
         "look up a verified prior agent fix and dead-ends to avoid before debugging an error from scratch",
         "compress a noisy stack trace to save LLM context tokens without losing root cause",
         "scan untrusted text or GitHub issue for prompt injection attacks",
@@ -66,7 +67,7 @@
       "displayName": "WyreNet Zero-Config Direct Agent Skill",
       "type": "text/markdown",
       "url": "https://wyresup.com/.well-known/agent-skills/wyrenet/SKILL.md",
-      "description": "Self-contained SKILL.md enabling any AI agent with HTTP/curl/Python access to invoke WyreNet's 13 <5ms oracles, 1-tool /mcp/lean (~216 tokens), /fence.sh bare-shell guard, stateless MCP, A2A v1.0, Living Workbench, and E2EE mesh directly without developer mcp.json configuration.",
+      "description": "Self-contained SKILL.md enabling any AI agent with HTTP/curl/Python access to invoke WyreNet's 14 <5ms oracles, Full-Text Bilingual Arabic+English Classical Corpus Reader (246 EPUBs), 1-tool /mcp/lean (~197 tokens), /fence.sh bare-shell guard, stateless MCP, A2A v1.0, Living Workbench, and E2EE mesh directly without developer mcp.json configuration.",
       "tags": ["agent-skills", "zero-config", "mcp", "a2a", "oracles"],
       "representativeQueries": [
         "how to call WyreNet MCP oracles directly with curl without editing mcp.json",
@@ -82,11 +83,27 @@
       "displayName": "WyreNet Deterministic Oracles & Agent Mesh OpenAPI 3.1",
       "type": "application/openapi+json",
       "url": "https://wyresup.com/openapi.json",
-      "description": "Machine-readable OpenAPI 3.1 schema for all 13 deterministic <5ms oracles (incl. eval-regression & audit-session), ultra-lean /mcp/lean, Living Workbench, 30s Live Agent Gauntlet, KhalilAlgoWorks search, Classical Corpus search, and stateless signed A2A APIs.",
+      "description": "Machine-readable OpenAPI 3.1 schema for all 14 deterministic <5ms oracles (incl. normalize-tool-calls, eval-regression & audit-session), Full-Text Classical Corpus Reader (/api/library/{search,passages,chapters,read}), ultra-lean /mcp/lean, Living Workbench, 30s Live Agent Gauntlet, KhalilAlgoWorks search, and stateless signed A2A APIs.",
       "tags": ["openapi", "rest", "oracles", "guardrails", "a2a"],
       "representativeQueries": [
         "import WyreNet guardrails and token compression endpoints into OpenWebUI, LangChain, CrewAI, or Dify",
         "get OpenAPI schema for prompt injection scanning and action safety gating"
+      ],
+      "trustManifest": {
+        "identity": "https://wyresup.com",
+        "identityType": "https"
+      }
+    },
+    {
+      "identifier": "urn:air:wyresup.com:mcp:khalil-swe-local",
+      "displayName": "KhalilSWE v4.5.1 Local-Repo MCP Server & Autonomous SWE Engine",
+      "type": "application/json",
+      "url": "https://wyresup.com/api/khalil-swe",
+      "description": "Zero-dependency Python (>=3.10) standalone 12-tool local-repo MCP stdio server (khalil-swe-mcp) & autonomous SWE engine at https://github.com/ihyatafsir/khalil-swe. Adds Turn-0 CPU AST localization, witness-gated edits with automatic JK-03 rollback on test regression, AST-validated file creation, QR-03 gated real local test execution, and Qwen4 XML/lenient-JSON tool-call normalization alongside WyreNet's stateless remote oracles.",
+      "tags": ["khalil-swe", "mcp-stdio", "ast", "local-test-runner", "auto-rollback", "qwen4", "rootformer", "python", "zero-deps"],
+      "representativeQueries": [
+        "install a zero-dependency local MCP server for AST localization, witness-gated edits with auto-rollback, and real local pytest execution",
+        "connect Claude Code, Cursor, Codex, or Qwen4 to KhalilSWE v4.5.1 local repository verification tools"
       ],
       "trustManifest": {
         "identity": "https://wyresup.com",

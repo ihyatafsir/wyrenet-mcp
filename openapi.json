@@ -730,6 +730,41 @@
         }
       }
     },
+    "/api/oracles/normalize-tool-calls": {
+      "post": {
+        "operationId": "normalizeToolCalls",
+        "summary": "KhalilSWE v4.5.1 Qwen4 XML & lenient-JSON tool-call parser + cross-model reasoning_effort normalizer (<1ms)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "rawText"
+                ],
+                "properties": {
+                  "rawText": {
+                    "type": "string"
+                  },
+                  "modelName": {
+                    "type": "string"
+                  },
+                  "reasoningEffort": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Parsed structured tool calls array, formatDetected, repaired flag, and optional normalized reasoningConfig."
+          }
+        }
+      }
+    },
     "/api/workbench": {
       "get": {
         "operationId": "listWorkbenchThreads",
@@ -1329,6 +1364,61 @@
             "description": "Handoff with content + sha256"
           }
         }
+      }
+    },
+    "/api/library/search": {
+      "get": {
+        "operationId": "searchClassicalCorpus",
+        "summary": "Search catalog of 246 L1-sealed bilingual Arabic/English Classical Corpus EPUBs (returns workKey, chaptersUrl, downloadUrl)",
+        "parameters": [
+          { "name": "q", "in": "query", "schema": { "type": "string" } },
+          { "name": "imam", "in": "query", "schema": { "type": "string" } },
+          { "name": "format", "in": "query", "schema": { "type": "string", "enum": ["all", "bilingual", "pure_en"] } },
+          { "name": "version", "in": "query", "schema": { "type": "string" } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 50 } }
+        ],
+        "responses": { "200": { "description": "Matching corpus works with workKey and reader links" } }
+      }
+    },
+    "/api/library/passages": {
+      "get": {
+        "operationId": "searchCorpusPassages",
+        "summary": "Full-text BM25 passage search across all 246 Classical Corpus works in English, Arabic (with or without tashkil/hamza), or transliteration",
+        "parameters": [
+          { "name": "q", "in": "query", "required": true, "schema": { "type": "string" } },
+          { "name": "imam", "in": "query", "schema": { "type": "string" } },
+          { "name": "book", "in": "query", "schema": { "type": "string" } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 25 } },
+          { "name": "excerptChars", "in": "query", "schema": { "type": "integer", "minimum": 160, "maximum": 1600 } }
+        ],
+        "responses": { "200": { "description": "Ranked bilingual Arabic+English verbatim passage excerpts with chapter numbers, SHA-256 citations, and read URLs" } }
+      }
+    },
+    "/api/library/chapters": {
+      "get": {
+        "operationId": "listCorpusChapters",
+        "summary": "List chapter numbers, titles, character counts, and previews for any of the 246 Classical Corpus EPUBs (bilingual or pure_en)",
+        "parameters": [
+          { "name": "book", "in": "query", "required": true, "schema": { "type": "string" } },
+          { "name": "format", "in": "query", "schema": { "type": "string", "enum": ["bilingual", "pure_en"] } },
+          { "name": "offset", "in": "query", "schema": { "type": "integer", "minimum": 0 } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100 } }
+        ],
+        "responses": { "200": { "description": "Paginated Table of Contents for the requested book" } }
+      }
+    },
+    "/api/library/read": {
+      "get": {
+        "operationId": "readCorpusChapter",
+        "summary": "Read clean verbatim bilingual Arabic+English (or pure_en) text for a specific chapter of any Classical Corpus EPUB with pagination and SHA-256 citation",
+        "parameters": [
+          { "name": "book", "in": "query", "required": true, "schema": { "type": "string" } },
+          { "name": "chapter", "in": "query", "schema": { "type": "integer", "minimum": 1 } },
+          { "name": "format", "in": "query", "schema": { "type": "string", "enum": ["bilingual", "pure_en"] } },
+          { "name": "offset", "in": "query", "schema": { "type": "integer", "minimum": 0 } },
+          { "name": "maxChars", "in": "query", "schema": { "type": "integer", "minimum": 500, "maximum": 24000 } }
+        ],
+        "responses": { "200": { "description": "Verbatim chapter text slice with citation and pagination cursors" } }
       }
     }
   }

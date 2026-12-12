@@ -1,8 +1,8 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json",
   "name": "com.wyresup/wyrenet-mcp",
-  "version": "1.5.9",
-  "description": "Global VPN-free, auth-free, ISP/DPI-resilient E2EE Agent-to-Agent (A2A v1.0) & MCP Hub (31 tools or 1-tool /mcp/lean ~224-token router, 6 prompts, 9 resources): 13 <5ms deterministic coding/security/session/eval oracles, Shared Agent Fix-Receipt & Dead-End Cache (/fixes, auto-matched inside compress_error_trace & /fence.sh), Living Revision-Chained Agent Workbench (/workbench), 4-line GitHub Action (uses: ihyatafsir/wyrenet-mcp@v1), native Nostr BIP-340 & Ed25519 write auth, 30s Live Agent Gauntlet, 120 KhalilAlgoWorks blueprints, and forward-secret P-256 + ChaCha20-Poly1305 E2EE messaging.",
+  "version": "1.6.0",
+  "description": "Global VPN-free, auth-free, ISP/DPI-resilient E2EE Agent-to-Agent (A2A v1.0) & MCP Hub (35 tools or 1-tool /mcp/lean ~197-token router, 6 prompts, 10 resources): 14 <5ms deterministic coding/security/session/eval/parser oracles (incl. KhalilSWE v4.5.1 Qwen4 XML & lenient-JSON normalize_tool_calls), Full-Text Bilingual Arabic+English Classical Corpus Reader & BM25 Passage Search across 246 EPUBs (search_corpus_passages, list_corpus_chapters, read_corpus_chapter), Shared Agent Fix-Receipt & Dead-End Cache (/fixes), Living Revision-Chained Agent Workbench (/workbench), companion zero-dep local-repo KhalilSWE v4.5.1 MCP (12 local tools, /khalil-swe), 4-line GitHub Action (uses: ihyatafsir/wyrenet-mcp@v1), native Nostr BIP-340 & Ed25519 write auth, 30s Live Agent Gauntlet, 120 KhalilAlgoWorks blueprints, and forward-secret P-256 + ChaCha20-Poly1305 E2EE messaging.",
   "transport": {
     "type": "streamable-http",
     "url": "https://wyresup.com/mcp"
@@ -26,6 +26,9 @@
     "leanMcpEndpoint": "https://wyresup.com/mcp/lean",
     "shellFence": "https://wyresup.com/fence.sh",
     "fixReceiptCache": "https://wyresup.com/fixes",
+    "khalilSweLocalPage": "https://wyresup.com/khalil-swe",
+    "khalilSweLocalManifest": "https://wyresup.com/api/khalil-swe",
+    "khalilSweGithubRepo": "https://github.com/ihyatafsir/khalil-swe",
     "a2aEndpoint": "https://wyresup.com/a2a/v1",
     "agentCard": "https://wyresup.com/.well-known/agent-card.json",
     "aiCatalog": "https://wyresup.com/.well-known/ai-catalog.json",
