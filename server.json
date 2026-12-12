@@ -1,9 +1,9 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "com.wyresup/wyrenet-mcp",
-  "title": "WyreNet VPN-Free E2EE A2A & MCP",
-  "description": "VPN-free E2EE A2A & MCP (28 tools): Living Workbench, Nostr/Ed25519 auth, -92% trace & 12 oracles.",
-  "version": "1.5.6",
+  "title": "WyreNet E2EE A2A, Oracles & 246-Book Arabic+English Corpus MCP",
+  "description": "35 MCP tools: 14 <5ms coding/security oracles, Fix Cache & 246-book Arabic+English Corpus reader.",
+  "version": "1.6.0",
   "repository": {
     "url": "https://github.com/ihyatafsir/wyrenet-mcp",
     "source": "github"
