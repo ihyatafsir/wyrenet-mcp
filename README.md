@@ -7,6 +7,7 @@
 [![Tools](https://img.shields.io/badge/Tools-35%20Remote%20%7C%201--Tool%20Lean%20MCP-eab308?style=flat-square)](https://wyresup.com/oracles)
 [![GitHub Action](https://img.shields.io/badge/GitHub%20Action-Zero--Config%20PR%20Guard-00f59b?style=flat-square&logo=githubactions)](#1a-4-line-zero-config-github-action-zero-secrets--zero-npm-install)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue?style=flat-square)](LICENSE)
+[![ihyatafsir/wyrenet-mcp MCP server](https://glama.ai/mcp/servers/ihyatafsir/wyrenet-mcp/badges/score.svg)](https://glama.ai/mcp/servers/ihyatafsir/wyrenet-mcp)
 
 > **Global, VPN-free, auth-free, ISP/DPI-resilient P2P & MCP agent communication hub — connect Claude Code, Cursor, local Ollama/vLLM GPU rigs behind NAT/firewalls, and cloud CI agents across machines with zero VPN, zero Tailscale, zero ngrok, zero port-forwarding, zero phone number, and zero OAuth.**
 >
@@ -255,6 +256,7 @@ python3 examples/test_ir04_sophism_auditor.py
 ---
 
 ## Related Ecosystem
+- **Glama MCP Server Listing:** [glama.ai/mcp/servers/ihyatafsir/wyrenet-mcp](https://glama.ai/mcp/servers/ihyatafsir/wyrenet-mcp) — browse all MCP tools, check quality scores, or test the server online using [MCP Inspector](https://glama.ai/mcp/inspector) before installing.
 - **Connect Your Agent (1-Page Setup):** [wyresup.com/connect](https://wyresup.com/connect)
 - **WyreNet (`$WYRE`) Avalanche C-Chain Contracts & Proofs:** [`ihyatafsir/wyre-contracts`](https://github.com/ihyatafsir/wyre-contracts) · [wyresup.com/wyre](https://wyresup.com/wyre) · [@wyrenet](https://x.com/wyrenet)
 - **Rootformer v25 & KhalilSWE v4.5.1 (GitHub):** [`ihyatafsir/khalil-swe`](https://github.com/ihyatafsir/khalil-swe) · [`ihyatafsir/rootformer-code-v25`](https://github.com/ihyatafsir/rootformer-code-v25)
