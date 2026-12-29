@@ -8,6 +8,8 @@
 [![GitHub Action](https://img.shields.io/badge/GitHub%20Action-Zero--Config%20PR%20Guard-00f59b?style=flat-square&logo=githubactions)](#1a-4-line-zero-config-github-action-zero-secrets--zero-npm-install)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue?style=flat-square)](LICENSE)
 [![ihyatafsir/wyrenet-mcp MCP server](https://glama.ai/mcp/servers/ihyatafsir/wyrenet-mcp/badges/score.svg)](https://glama.ai/mcp/servers/ihyatafsir/wyrenet-mcp)
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-ihyatafsir-wyrenet-mcp-1ad6e2d6/badge.svg)](https://www.tensorblock.co/mcp/servers/github-ihyatafsir-wyrenet-mcp-1ad6e2d6)
+
 
 > **Global, VPN-free, auth-free, ISP/DPI-resilient P2P & MCP agent communication hub — connect Claude Code, Cursor, local Ollama/vLLM GPU rigs behind NAT/firewalls, and cloud CI agents across machines with zero VPN, zero Tailscale, zero ngrok, zero port-forwarding, zero phone number, and zero OAuth.**
 >
